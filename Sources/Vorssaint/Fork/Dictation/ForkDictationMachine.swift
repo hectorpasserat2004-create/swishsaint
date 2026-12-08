@@ -30,7 +30,7 @@ enum ForkDictationDeliveryOutcome: Equatable {
 ///
 /// ```
 ///  idle ──press──► arming ──0.15 s──► listening ──release/press──► transcribing ──text──► delivering ──► idle
-///   │  (fn, combo) ─────────────────────▲    │ Escape, silence, failure        │ Escape, nothing heard
+///   │  (fn, combo) ─────────────────────▲    │ Escape, failure                 │ Escape, nothing heard
 ///   └─ Paste last: no listening            ▼                                  ▼
 ///                                         idle                               idle
 /// ```
@@ -61,7 +61,8 @@ struct ForkDictationMachine {
         /// Thirty seconds before the time limit.
         case timeLimitNear
         case timeLimitReached
-        /// Hands-free, a minute without a voice.
+        /// Hands-free, a minute without a voice: what was said before is
+        /// still written, never thrown away.
         case silenceLimitReached
         /// The corrected, trimmed, non-empty text.
         case transcribed(String)
@@ -91,6 +92,9 @@ struct ForkDictationMachine {
     private var pendingHandsFree = false
     private var listeningSince: Date?
     private var nearLimit = false
+    /// The session ended on the silence limit: if nothing comes out of the
+    /// transcription, the person is told it was the silence.
+    private var endedBySilence = false
     private var text = ""
 
     /// Escape belongs to the dictation only here: everywhere else it goes to
@@ -153,9 +157,12 @@ struct ForkDictationMachine {
             nearLimit = true
             return isCapturing ? [.present(listening(handsFree))] : []
 
-        // Stop and write.
+        // Stop and write. A silence after speaking ends the dictation like
+        // the time limit: the words said before the pause are kept.
         case let (.listening(shortcut, _), .gesture(.finish, _, _)),
-             let (.listening(shortcut, _), .timeLimitReached):
+             let (.listening(shortcut, _), .timeLimitReached),
+             let (.listening(shortcut, _), .silenceLimitReached):
+            if case .silenceLimitReached = event { endedBySilence = true }
             guard isCapturing else {
                 phase = .idle
                 return [.discardCapture, .present(.hidden)]
@@ -174,10 +181,6 @@ struct ForkDictationMachine {
             phase = .idle
             return [.discardCapture, .present(.hidden)]
 
-        case (.listening, .silenceLimitReached):
-            phase = .idle
-            return [.discardCapture, .present(.nothingHeard(afterSilence: true))]
-
         // Result. A late one, after a cancel, finds the machine elsewhere.
         case let (.transcribing(shortcut), .transcribed(result)):
             text = result
@@ -186,7 +189,7 @@ struct ForkDictationMachine {
 
         case (.transcribing, .transcribedNothing):
             phase = .idle
-            return [.present(.nothingHeard(afterSilence: false))]
+            return [.present(.nothingHeard(afterSilence: endedBySilence))]
 
         // The engine cannot be stopped mid-inference: its result is dropped.
         case (.transcribing, .escape):
@@ -236,6 +239,7 @@ struct ForkDictationMachine {
         pendingHandsFree = false
         listeningSince = nil
         nearLimit = false
+        endedBySilence = false
         text = ""
     }
 }

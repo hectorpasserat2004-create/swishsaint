@@ -138,9 +138,30 @@ enum ForkDictationMachineTests {
 
         var silent = listening()
         silent.handle(.gesture(.none, fn, handsFree: true))
-        suite.expect(silent.handle(.silenceLimitReached) == [.discardCapture, .present(.nothingHeard(afterSilence: true))]
-                        && silent.phase == .idle,
-                     "a forgotten hands-free dictation stops after a silent minute")
+        suite.expect(silent.handle(.silenceLimitReached) == [.finishCaptureAndTranscribe, .play(.stop), .present(.transcribing)]
+                        && silent.phase == .transcribing(fn),
+                     "a silent minute ends hands-free and still transcribes what was said before")
+        silent.handle(.transcribed("ce que j’ai dit avant la pause"))
+        suite.expect(silent.phase == .delivering, "the words said before the silence are written")
+
+        var forgotten = listening()
+        forgotten.handle(.gesture(.none, fn, handsFree: true))
+        forgotten.handle(.silenceLimitReached)
+        suite.expect(forgotten.handle(.transcribedNothing) == [.present(.nothingHeard(afterSilence: true))]
+                        && forgotten.phase == .idle,
+                     "a forgotten hands-free dictation with nothing said says it was the silence")
+        suite.expect(forgotten.handle(press(fn)) == [.prepareEngine, .startCapture]
+                        && forgotten.handle(.captureStarted, now: t0) == [.play(.start), .present(.listening(handsFree: false, startedAt: t0, nearLimit: false))],
+                     "the next dictation starts clean")
+        forgotten.handle(.gesture(.finish, fn, handsFree: false))
+        suite.expect(forgotten.handle(.transcribedNothing) == [.present(.nothingHeard(afterSilence: false))],
+                     "a later dictation does not inherit the silence")
+
+        var unopened = ForkDictationMachine()
+        unopened.handle(press(fn))
+        suite.expect(unopened.handle(.silenceLimitReached) == [.discardCapture, .present(.hidden)]
+                        && unopened.phase == .idle,
+                     "a silence before the microphone opened leaves no trace")
 
         var busy = listening()
         busy.handle(.gesture(.finish, fn, handsFree: false))
