@@ -846,6 +846,7 @@ enum NotchCompactActivity: String, Identifiable {
     static var macBackupHooks: (title: (AppLanguage) -> String, ordered: ([NotchCompactActivity]) -> [NotchCompactActivity], wing: (NotchGeometry) -> CGFloat) = ({ _ in "" }, { $0 }, { _ in 0 }) // FORK(notch-macbackup)
     case glance // FORK(notch-glance-activity)
     static var glanceHooks: (title: (AppLanguage) -> String, ordered: ([NotchCompactActivity]) -> [NotchCompactActivity], wing: (NotchGeometry) -> CGFloat) = ({ _ in "" }, { $0 }, { _ in 0 }) // FORK(notch-glance-activity)
+    static var fullscreenMediaHides: () -> Bool = { false } // FORK(notch-fullscreen-media)
 
     var id: String { rawValue }
 

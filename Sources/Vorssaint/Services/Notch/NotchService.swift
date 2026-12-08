@@ -488,7 +488,7 @@ final class NotchService: ObservableObject {
     /// A Mac without a battery has no charge to show, so a saved battery
     /// choice rests empty there; playing music still shows as before.
     var idleContent: NotchIdleContent {
-        let content = NotchSupport.visibleIdleContent(isPlaying: !awaitsTrackNotice && NotchMusicService.shared.playback?.isPlaying == true)
+        let content = NotchSupport.visibleIdleContent(isPlaying: !awaitsTrackNotice && !NotchCompactActivity.fullscreenMediaHides() && NotchMusicService.shared.playback?.isPlaying == true) // FORK(notch-fullscreen-media3)
         return content == .battery && !PowerSampler.hasInternalBattery ? .none : content
     }
 
@@ -535,6 +535,7 @@ final class NotchService: ObservableObject {
     }
 
     var hasMusicActivity: Bool {
+        if NotchCompactActivity.fullscreenMediaHides() { return false } // FORK(notch-fullscreen-media2)
         let playback = NotchMusicService.shared.playback
         // A song paused from the strip's button counts as playing while the pointer stays.
         let held = playback.map { musicStripHolds(context: $0.commandContext, player: $0.track.appPID) } ?? false
@@ -2438,6 +2439,7 @@ final class NotchService: ObservableObject {
             guard !self.expanded, !self.peeking, !self.dragPlaceholder, self.captureControls == nil,
                   let playback = NotchMusicService.shared.playback, playback.isPlaying,
                   let title = playback.track.title, !title.isEmpty else { return }
+            if NotchCompactActivity.fullscreenMediaHides() { return } // FORK(notch-fullscreen-media4)
             self.show(NotchNotice(event: .track, title: title, detail: playback.track.artist ?? "",
                                   symbol: "music.note"))
         }
