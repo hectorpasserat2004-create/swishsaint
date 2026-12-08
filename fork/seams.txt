@@ -109,6 +109,13 @@ notch-glance-event2  Sources/Vorssaint/Services/Notch/NotchSupport.swift        
 notch-glance-event3  Sources/Vorssaint/Services/Notch/NotchSupport.swift        # focus au regard : routage de NotchEvent.glance par le crochet (switch exhaustif) — ne nomme aucun type du fork (TEST_SOURCES)
 command-bar-glance   Sources/Vorssaint/Services/CommandBar/CommandBarCatalog.swift  # focus au regard : lignes de la Command Bar (pause, reprendre, recentrer, calibrer, modes, réglages)
 command-bar-transcribe  Sources/Vorssaint/Services/CommandBar/CommandBarCatalog.swift  # transcription de fichiers : lignes de la Command Bar (transcrire un fichier, ouvrir la page)
+#
+# Île : la lecture se cache pendant une vidéo en plein écran (Fork/Notch/FullscreenMedia/).
+notch-fullscreen-media   Sources/Vorssaint/Services/Notch/NotchSupport.swift     # île : crochet « la vidéo en plein écran cache la lecture » (ForkIslandFullscreenMedia) — ne nomme aucun type du fork (TEST_SOURCES)
+notch-fullscreen-media2  Sources/Vorssaint/Services/Notch/NotchService.swift     # île : pas d'activité musique tant que la vidéo qui joue est en plein écran (hasMusicActivity est extrait : passe par le crochet)
+notch-fullscreen-media3  Sources/Vorssaint/Services/Notch/NotchService.swift     # île : ni pochette ni barres au repos pendant cette vidéo (idleContent est extrait : passe par le crochet)
+notch-fullscreen-media4  Sources/Vorssaint/Services/Notch/NotchService.swift     # île : pas de notice de morceau pendant cette vidéo
+notch-fullscreen-media5  Sources/Vorssaint/UI/Settings/NotchSettings.swift       # île : le réglage sous « Masquer le contenu en plein écran » (carte Affichage)
 
 # Tests officiels
 tests-settings-search  Tests/SettingsSearchCoverageTests.swift  # le scan « chaque titre des Réglages est trouvable » ne lit que le code officiel : les pages du fork sont indexées par page (ForkSettingsPages), pas réglage par réglage

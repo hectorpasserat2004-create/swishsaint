@@ -173,6 +173,9 @@ enum ForkDefaultsKey {
     /// Whether Parakeet was already offered on this Mac at a launch with
     /// dictation on. Machine state: kept out of the settings backup.
     static let dictationParakeetOffered = "fork.dictation.parakeetOffered"
+    /// The closed island leaves out what plays while its video fills the
+    /// screen (`ForkIslandFullscreenMedia`).
+    static let islandHidesFullscreenMedia = "fork.island.hidesFullscreenMedia"
     // Mac Backup (`fork.macbackup.*`): its keys, the registered ones and its
     // machine state (repository, sources, profile, engine version, kit
     // dates…) are declared in `Fork/MacBackup/Core/ForkMacBackupDefaults.swift`.
@@ -244,6 +247,7 @@ enum ForkDefaults {
         ForkDefaultsKey.meetingsNudge: true,
         ForkDefaultsKey.meetingsLookback: false,
         ForkDefaultsKey.meetingsIslandAppointments: true,
+        ForkDefaultsKey.islandHidesFullscreenMedia: true,
     ].merging(ForkMacBackupDefaults.registered) { fork, _ in fork }
         .merging(ForkGlanceDefaults.registered) { fork, _ in fork }
         .merging(ForkTranscribeDefaults.registered) { fork, _ in fork }
