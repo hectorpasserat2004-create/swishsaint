@@ -666,6 +666,13 @@ struct ForkNotchDictationsView: View {
         let engines = state.retranscription(record)
         Menu(text.historyRetranscribe) {
             Button(text.parakeetTitle) { state.retranscribe(record, with: .parakeet) }.disabled(!engines.parakeet)
+            ForEach([ForkDictationEngineKind.parakeetUltra, .cohere], id: \.storedName) { kind in
+                if engines.allows(kind) {
+                    Button(ForkDictationModelStrings.name(of: kind, text: text)) {
+                        state.retranscribe(record, with: kind.setting)
+                    }
+                }
+            }
             Button(text.engineApple) { state.retranscribe(record, with: .apple) }.disabled(!engines.apple)
         }
         .disabled(!engines.any)

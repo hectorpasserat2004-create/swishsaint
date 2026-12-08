@@ -75,8 +75,7 @@ enum ForkParakeetManifest {
     /// Where `file` is downloaded from. Hugging Face answers with a redirect
     /// to its CDN for the large files.
     static func downloadURL(for file: File) -> URL? {
-        guard isSafe(path: file.path) else { return nil }
-        return URL(string: "https://huggingface.co/\(repository)/resolve/\(revision)/\(file.path)")
+        ForkSpeechModelSpec.parakeetV3.downloadURL(for: file)
     }
 
     /// Where `file` lives inside a model folder, nil for a path that could
@@ -147,4 +146,75 @@ enum ForkParakeetManifest {
     static func missing(_ files: [File] = files, in directory: URL, checksum: Bool) -> [File] {
         files.filter { !verify($0, in: directory, checksum: checksum) }
     }
+}
+
+/// One speech model the dictation can download and run on this Mac: its
+/// pinned Hugging Face revision and exact files (`ForkParakeetManifest.File`,
+/// checked by size and SHA-256 like Parakeet v3's).
+struct ForkSpeechModelSpec: Equatable {
+    /// Stable name, also the model's folder in `<container>/Models`.
+    let folderName: String
+    let repository: String
+    let revision: String
+    let files: [ForkParakeetManifest.File]
+    /// The folder FluidAudio-based apps keep the same files in, when they do:
+    /// an install clones it instead of downloading.
+    let fluidAudioFolder: String?
+
+    var totalBytes: Int64 { ForkParakeetManifest.totalBytes(of: files) }
+
+    func downloadURL(for file: ForkParakeetManifest.File) -> URL? {
+        guard ForkParakeetManifest.isSafe(path: file.path) else { return nil }
+        return URL(string: "https://huggingface.co/\(repository)/resolve/\(revision)/\(file.path)")
+    }
+
+    /// NVIDIA Parakeet TDT 0.6B v3 (CC-BY-4.0), CoreML by FluidInference.
+    static let parakeetV3 = ForkSpeechModelSpec(
+        folderName: ForkParakeetManifest.folderName, repository: ForkParakeetManifest.repository,
+        revision: ForkParakeetManifest.revision, files: ForkParakeetManifest.files,
+        fluidAudioFolder: ForkParakeetManifest.folderName)
+
+    /// Parakeet Ultra (moondream's post-training of v3, CC-BY-4.0), CoreML by
+    /// FluidInference: the same four models and vocabulary as v3, so the same
+    /// engine runs it. About 603 MiB.
+    static let parakeetUltra = ForkSpeechModelSpec(
+        folderName: "parakeet-ultra", repository: "FluidInference/parakeet-ultra-coreml",
+        revision: "95eaa59a39d4394f047a4dc5cce480388a60d1b6", files: [
+        ForkParakeetManifest.File(path: "Decoder.mlmodelc/analytics/coremldata.bin", size: 243, sha256: "fe92b6cfaa012abd5248c0bc877832f19807015abffc60d87b8ccc8ccb48b3b5"),
+        ForkParakeetManifest.File(path: "Decoder.mlmodelc/coremldata.bin", size: 560, sha256: "3b06e66768f0df7e21795f50e2b29300e33eeb1a2579dc42c695279c2d308497"),
+        ForkParakeetManifest.File(path: "Decoder.mlmodelc/model.mil", size: 13_110, sha256: "956f600207f88396017ca5c96cfa3acd5bfee60835a5b44b762e033a8fb28955"),
+        ForkParakeetManifest.File(path: "Decoder.mlmodelc/weights/weight.bin", size: 23_604_992, sha256: "02a0d219f281b9665bc10c8768649403b2eebbbf4b44c627041d948e0de11bb4"),
+        ForkParakeetManifest.File(path: "Encoder.mlmodelc/analytics/coremldata.bin", size: 243, sha256: "d87101d824d6723cf95304da33755c3c60e762663b9ef2b0c4bd0aa166a09a0d"),
+        ForkParakeetManifest.File(path: "Encoder.mlmodelc/coremldata.bin", size: 514, sha256: "397a84a4062f563cbc5f56077c674f09a61d85be5090f61d2f1932afb92ac0fe"),
+        ForkParakeetManifest.File(path: "Encoder.mlmodelc/model.mil", size: 1_002_653, sha256: "f5d601568a4171d99a314c0fe3f6bc67715da2623732a3fb566e050ea83e5848"),
+        ForkParakeetManifest.File(path: "Encoder.mlmodelc/weights/weight.bin", size: 594_211_328, sha256: "315ba01f33cadbf601d43ac7f5c86208b7aa75fdaa34705c9869d5abe3521c9b"),
+        ForkParakeetManifest.File(path: "JointDecisionv3.mlmodelc/analytics/coremldata.bin", size: 243, sha256: "68d38ca646aebafa7a9329e2efda50f5767c49e89fdb5f77f212072bb66f97c4"),
+        ForkParakeetManifest.File(path: "JointDecisionv3.mlmodelc/coremldata.bin", size: 592, sha256: "5e3af5a4ce686f6c237cadbd9284e10d333bc0e1546633cd0e430e6194044bc4"),
+        ForkParakeetManifest.File(path: "JointDecisionv3.mlmodelc/model.mil", size: 11_777, sha256: "791b3c3cf3eb2079c84623fc880f6bba008d1366e5f8b03e9a8ed8bd4d7194a0"),
+        ForkParakeetManifest.File(path: "JointDecisionv3.mlmodelc/weights/weight.bin", size: 12_642_764, sha256: "3f310b85b82341c53ec383025ab094a4e462ee1c592e1ad7c6bfe39cff66ca25"),
+        ForkParakeetManifest.File(path: "Preprocessor.mlmodelc/analytics/coremldata.bin", size: 243, sha256: "c9beeb989c8d66f8be11df59bc6df277ec76cee404f6865b46243835ef562f6d"),
+        ForkParakeetManifest.File(path: "Preprocessor.mlmodelc/coremldata.bin", size: 486, sha256: "dbde3f2300842c1fd51ef3ff948a0bcffe65ffd2dca10707f2509f32c1d65b1d"),
+        ForkParakeetManifest.File(path: "Preprocessor.mlmodelc/metadata.json", size: 2_841, sha256: "2a98699e22d279dd37fa1d238aeb1c6db1df0d6fad687775324157689d8f3acf"),
+        ForkParakeetManifest.File(path: "Preprocessor.mlmodelc/model.mil", size: 28_181, sha256: "4b8518a956450fec57f06c2a21bdffc26973f7f1fa6842fb38fe917f896b6b93"),
+        ForkParakeetManifest.File(path: "Preprocessor.mlmodelc/weights/weight.bin", size: 491_072, sha256: "129b76e3aeafa8afa3ea76d995b964b145fe83700d579f6ff42c4c38fa0968ea"),
+        ForkParakeetManifest.File(path: "parakeet_v3_vocab.json", size: 151_122, sha256: "7ec60e05f1b24480736ec0eed40900f4626bce1fa9a60fd700ec7e2a59198735"),
+        ], fluidAudioFolder: nil)
+
+    /// Cohere Transcribe 2.0 Nano (Apache-2.0), CoreML by FluidInference: the
+    /// INT8 encoder and the FP16 decoder (`ForkCohereEngine`). About 505 MiB.
+    static let cohereNano = ForkSpeechModelSpec(
+        folderName: "cohere-transcribe-2.0-nano", repository: "FluidInference/cohere-transcribe-2.0-nano-coreml",
+        revision: "e662d2c9cf781c4a6303f023d99999e8acfcbe87", files: [
+        ForkParakeetManifest.File(path: "q8/cohere_decoder_cache_external_v3.mlmodelc/analytics/coremldata.bin", size: 243, sha256: "59e1059c7766ca10b1bb9117628781d57bbce5109e99dd43a8bef008ddcc62ad"),
+        ForkParakeetManifest.File(path: "q8/cohere_decoder_cache_external_v3.mlmodelc/coremldata.bin", size: 1_127, sha256: "4aee9019bf9be03b38543480feb7a76e01a415762bd96474f8f2f591705dd277"),
+        ForkParakeetManifest.File(path: "q8/cohere_decoder_cache_external_v3.mlmodelc/metadata.json", size: 8_727, sha256: "2b0cea92a591f7870656c67c443da500fd7fcaae1cdb9988f09d077533e8cf45"),
+        ForkParakeetManifest.File(path: "q8/cohere_decoder_cache_external_v3.mlmodelc/model.mil", size: 198_499, sha256: "664cb97f69c9385d15f3fec2d14dea3fb67bd0d69fed42cbcc83d88182a34d4f"),
+        ForkParakeetManifest.File(path: "q8/cohere_decoder_cache_external_v3.mlmodelc/weights/weight.bin", size: 167_981_120, sha256: "466109cd7329c4c821a9dcd6fe100280aa07a64c7f2882a40788243d6403417f"),
+        ForkParakeetManifest.File(path: "q8/cohere_encoder.mlmodelc/analytics/coremldata.bin", size: 243, sha256: "c150fc09c261bf8463ba41155267c03c19dbf2be7312077f32c618e26aee574d"),
+        ForkParakeetManifest.File(path: "q8/cohere_encoder.mlmodelc/coremldata.bin", size: 540, sha256: "576fc238202d7677759121887a2fc97c904a330cafc08d40dbf77b4d83608769"),
+        ForkParakeetManifest.File(path: "q8/cohere_encoder.mlmodelc/metadata.json", size: 2_869, sha256: "f8514a5765b65fcb6851df62365d1d93b1f2399b587834039532d6e4bf3ee5de"),
+        ForkParakeetManifest.File(path: "q8/cohere_encoder.mlmodelc/model.mil", size: 1_301_280, sha256: "2b6bcd7b39131ff3b87268781fdcaa14a8c13cef2fd6cb8b48500e23be20c5b8"),
+        ForkParakeetManifest.File(path: "q8/cohere_encoder.mlmodelc/weights/weight.bin", size: 359_977_728, sha256: "6c7432dab450c7ada136c3b7efaceaac68cbddfba32c0cf664b07e79c8229475"),
+        ForkParakeetManifest.File(path: "q8/vocab.json", size: 322_131, sha256: "43439bf10b6818ed8df748a119abd0c8bd8d4d783baf5fa470d3a16903311076"),
+        ], fluidAudioFolder: nil)
 }

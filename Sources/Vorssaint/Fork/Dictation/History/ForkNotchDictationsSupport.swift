@@ -59,8 +59,19 @@ enum ForkNotchDictationsCopyFeedback: Equatable {
 struct ForkNotchDictationsRetranscription: Equatable {
     var parakeet: Bool
     var apple: Bool
+    var parakeetUltra = false
+    var cohere = false
 
-    var any: Bool { parakeet || apple }
+    var any: Bool { parakeet || apple || parakeetUltra || cohere }
+
+    func allows(_ kind: ForkDictationEngineKind) -> Bool {
+        switch kind {
+        case .parakeet: return parakeet
+        case .parakeetUltra: return parakeetUltra
+        case .cohere: return cohere
+        case .apple: return apple
+        }
+    }
 }
 
 /// The rules of the Dictations tab, apart from the views so they can be tested.
@@ -147,9 +158,17 @@ enum ForkNotchDictationsSupport {
     /// this Mac has.
     static func retranscription(hasAudio: Bool, busy: Bool, parakeetInstalled: Bool,
                                 appleUsable: Bool) -> ForkNotchDictationsRetranscription {
+        retranscription(hasAudio: hasAudio, busy: busy,
+                        installed: ForkDictationInstalledModels(parakeet: parakeetInstalled), appleUsable: appleUsable)
+    }
+
+    static func retranscription(hasAudio: Bool, busy: Bool, installed: ForkDictationInstalledModels,
+                                appleUsable: Bool) -> ForkNotchDictationsRetranscription {
         let possible = hasAudio && !busy
-        return ForkNotchDictationsRetranscription(parakeet: possible && parakeetInstalled,
-                                                  apple: possible && appleUsable)
+        return ForkNotchDictationsRetranscription(parakeet: possible && installed.parakeet,
+                                                  apple: possible && appleUsable,
+                                                  parakeetUltra: possible && installed.parakeetUltra,
+                                                  cohere: possible && installed.cohere)
     }
 
     /// The tick only for a copy that reached the clipboard.
@@ -178,7 +197,13 @@ enum ForkNotchDictationsSupport {
 
     /// The engine's name, as the Dictation page writes it.
     static func engineName(_ stored: String, text: ForkDictationStrings) -> String {
-        stored == "apple" ? text.engineApple : text.parakeetTitle
+        switch stored {
+        case ForkDictationEngineKind.apple.storedName: return text.engineApple
+        case ForkDictationEngineKind.parakeetUltra.storedName:
+            return ForkDictationModelStrings.name(of: .parakeetUltra, text: text)
+        case ForkDictationEngineKind.cohere.storedName: return ForkDictationModelStrings.name(of: .cohere, text: text)
+        default: return text.parakeetTitle
+        }
     }
 
     /// A dictation with no text: the transcription failed.

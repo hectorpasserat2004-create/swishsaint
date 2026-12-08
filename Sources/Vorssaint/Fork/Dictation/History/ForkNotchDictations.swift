@@ -346,14 +346,14 @@ final class ForkNotchDictations: ObservableObject {
     func retranscription(_ record: ForkDictationRecord) -> ForkNotchDictationsRetranscription {
         ForkNotchDictationsSupport.retranscription(
             hasAudio: record.hasAudio, busy: ForkDictationArchive.shared.retranscribing != nil,
-            parakeetInstalled: ForkDictationEngines.shared.isParakeetInstalled,
+            installed: ForkDictationEngines.shared.installed,
             appleUsable: ForkAppleSpeechEngine.canAskForSpeechRecognition
                 && ForkAppleSpeechEngine.authorization != .denied && ForkAppleSpeechEngine.authorization != .restricted)
     }
 
     func retranscribe(_ record: ForkDictationRecord, with engine: ForkDictationEngineSetting) {
         let available = retranscription(record)
-        guard engine == .parakeet ? available.parakeet : available.apple else { return }
+        guard available.allows(engine.localModel ?? .apple) else { return }
         if player.playingID == record.id { player.stop() }
         problems[record.id] = nil
         let id = record.id

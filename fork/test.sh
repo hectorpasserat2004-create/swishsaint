@@ -24,6 +24,7 @@ FORK_SOURCES=(
     Sources/Vorssaint/Fork/Dictation/ForkDictationParakeetOffer.swift
     Sources/Vorssaint/Fork/Dictation/ForkDictationFailure.swift
     Sources/Vorssaint/Fork/Dictation/ForkDictationMachine.swift
+    Sources/Vorssaint/Fork/Dictation/ForkDictationModelStrings.swift
     Sources/Vorssaint/Fork/Dictation/ForkDictationPresentation.swift
     Sources/Vorssaint/Fork/Dictation/ForkDictationReplacements.swift
     Sources/Vorssaint/Fork/Dictation/ForkDictationShortcut.swift
@@ -37,6 +38,9 @@ FORK_SOURCES=(
     Sources/Vorssaint/Fork/Dictation/Parakeet/ForkParakeetLong.swift
     Sources/Vorssaint/Fork/Dictation/Parakeet/ForkParakeetManifest.swift
     Sources/Vorssaint/Fork/Dictation/Parakeet/ForkParakeetVocabulary.swift
+    Sources/Vorssaint/Fork/Dictation/Cohere/ForkCohereDecoding.swift
+    Sources/Vorssaint/Fork/Dictation/Cohere/ForkCohereMel.swift
+    Sources/Vorssaint/Fork/Dictation/Cohere/ForkCohereTokenizer.swift
     Sources/Vorssaint/Fork/Gestures/ForkLayoutComplement.swift
     Sources/Vorssaint/Fork/Gestures/ForkLinkedResizeSupport.swift
     Sources/Vorssaint/Fork/Gestures/ForkTrackpadDiagnosticsSupport.swift
