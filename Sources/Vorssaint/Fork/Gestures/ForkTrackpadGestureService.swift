@@ -791,10 +791,13 @@ final class ForkTrackpadGestureService {
         return nil
     }
 
-    /// Front to back. Reads the window server only, never an app.
+    /// Front to back. Reads the window server only, never an app. Main thread
+    /// only: it reads which of this app's windows let clicks through.
     private static func onScreenWindows() -> [ForkTrackpadWindowStack.Window] {
         let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
                                               kCGNullWindowID) as? [[String: Any]] ?? []
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        let clickThrough = Set(NSApp.windows.filter(\.ignoresMouseEvents).map(\.windowNumber))
         return list.compactMap { info in
             guard let pid = (info[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
                   let boundsInfo = info[kCGWindowBounds as String] as? NSDictionary,
@@ -804,7 +807,9 @@ final class ForkTrackpadGestureService {
                 pid: pid,
                 bounds: bounds,
                 alpha: (info[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1,
-                layer: (info[kCGWindowLayer as String] as? NSNumber)?.intValue ?? 0)
+                layer: (info[kCGWindowLayer as String] as? NSNumber)?.intValue ?? 0,
+                passesClicks: pid == ownPID
+                    && clickThrough.contains((info[kCGWindowNumber as String] as? NSNumber)?.intValue ?? 0))
         }
     }
 

@@ -844,6 +844,10 @@ enum ForkTrackpadWindowStack {
         var alpha: Double
         /// `kCGWindowLayer`: 0 for an ordinary app window.
         var layer: Int
+        /// One of this app's windows that lets clicks through to what is below
+        /// it (`ignoresMouseEvents`). The window list cannot tell: the extra
+        /// brightness overlay reads as an opaque window covering the screen.
+        var passesClicks = false
     }
 
     /// The pid to ask, or `nil` when no other app's window is on top at
@@ -853,12 +857,14 @@ enum ForkTrackpadWindowStack {
     /// screen-sized window at layer 20 that Accessibility sees through;
     /// counting it would put the Dock on top of everything. This app's own
     /// windows count at any layer (panels, the notch, the menu bar), and
-    /// there is nothing of ours to arrange.
+    /// there is nothing of ours to arrange, unless they let clicks through:
+    /// the gesture then belongs to the window below, as a click would.
     ///
     /// A fully transparent window does not count.
     static func owner(at point: CGPoint, in windows: [Window], ownPID: pid_t) -> pid_t? {
         let top = windows.first { window in
             window.alpha > 0
+                && !window.passesClicks
                 && window.bounds.contains(point)
                 && (window.pid == ownPID || window.layer == 0)
         }
