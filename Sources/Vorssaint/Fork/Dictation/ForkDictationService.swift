@@ -179,13 +179,15 @@ final class ForkDictationService: ObservableObject {
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.revalidateFailure() })
-        observers.append(ForkParakeetModelStore.shared.$state
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] state in
-                // A damaged model is fixed once it has been put back.
-                if case .installed = state {} else { self?.modelReplaced = true }
-                self?.revalidateFailure()
-            })
+        for store in engines.allStores {
+            observers.append(store.$state
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] state in
+                    // A damaged model is fixed once it has been put back.
+                    if case .installed = state {} else { self?.modelReplaced = true }
+                    self?.revalidateFailure()
+                })
+        }
         let center = NotificationCenter.default
         observers.append(center.publisher(for: NSApplication.didBecomeActiveNotification)
             .sink { [weak self] _ in
@@ -270,9 +272,10 @@ final class ForkDictationService: ObservableObject {
         case .speechUnavailableInBuild:
             stillTrue = !ForkAppleSpeechEngine.canAskForSpeechRecognition
         case .modelMissing:
-            stillTrue = !engines.isParakeetInstalled
+            stillTrue = ForkDictationEngineChoice.modelToInstall(setting: ForkDictationEngines.setting,
+                                                                 installed: engines.installed) != nil
         case .modelDamaged:
-            stillTrue = !(modelReplaced && engines.isParakeetInstalled)
+            stillTrue = !(modelReplaced && engines.modelStore().installedDirectory != nil)
         default:
             stillTrue = false
         }
@@ -293,9 +296,9 @@ final class ForkDictationService: ObservableObject {
                 NSWorkspace.shared.open(url)
             }
         case .downloadModel:
-            ForkParakeetModelStore.shared.install()
+            engines.modelStore().install()
         case .redownloadModel:
-            ForkParakeetModelStore.shared.reinstall()
+            engines.modelStore().reinstall()
         case .openSettingsPage:
             ForkSettingsPages.open(.dictation)
             (NSApp.delegate as? AppDelegate)?.openSettingsWindow()

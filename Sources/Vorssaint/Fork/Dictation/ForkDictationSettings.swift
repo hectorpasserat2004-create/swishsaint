@@ -17,6 +17,8 @@ struct ForkDictationSettingsSection: View {
     @ObservedObject private var service = ForkDictationService.shared
     @ObservedObject private var permissions = Permissions.shared
     @ObservedObject private var store = ForkParakeetModelStore.shared
+    @ObservedObject private var ultraStore = ForkParakeetModelStore.ultra
+    @ObservedObject private var cohereStore = ForkParakeetModelStore.cohereNano
     @AppStorage(ForkDefaultsKey.dictationEnabled) private var enabled = false
     @AppStorage(ForkDefaultsKey.dictationEngine) private var engineRaw = ForkDictationEngineSetting.fallback.rawValue
     @AppStorage(ForkDefaultsKey.dictationLocale) private var chosenLocale = ""
@@ -52,11 +54,13 @@ struct ForkDictationSettingsSection: View {
             .disabled(!enabled)
         }
 
-        // Until Parakeet is installed, its card comes first: it is what
-        // dictation needs next, and its download shows its progress here.
-        if ForkParakeetCard.isWanted(store: store, engine: engineRaw) {
+        // Until the model the engine needs is installed, its card comes
+        // first: it is what dictation needs next, and its download shows
+        // its progress here.
+        if let model = ForkParakeetCard.wantedModel(engine: engineRaw),
+           let modelStore = ForkDictationEngines.shared.store(for: model) {
             Section {
-                ForkParakeetCard(text: text, store: store, isProminent: true)
+                ForkParakeetCard(text: text, kind: model, store: modelStore, isProminent: true)
             }
         }
 
@@ -65,6 +69,7 @@ struct ForkDictationSettingsSection: View {
         ForkDictationShortcutsSection(text: text)
             .disabled(!enabled)
         ForkDictationRecognitionSection(text: text)
+        ForkDictationModelsSection(text: text)
         ForkDictationMicrophoneSection(text: text)
             .disabled(!enabled)
         ForkDictationAfterSection(text: text)
@@ -102,6 +107,8 @@ struct ForkDictationSettingsSection: View {
 
     private var readiness: Result<String, ForkDictationFailure>? {
         _ = store.state
+        _ = ultraStore.state
+        _ = cohereStore.state
         _ = shortcutsStorage
         let shortcuts = ForkDictationShortcuts.load()
         let problems = ForkDictationShortcutProblems.of(shortcuts)
@@ -109,7 +116,7 @@ struct ForkDictationSettingsSection: View {
         let setting = ForkDictationEngineSetting(rawValue: engineRaw) ?? .fallback
         let language = ForkDictationLanguages.effective(first.language ?? chosenLocale)
         return ForkDictationEngines.shared.kind(for: setting, language: language).map { kind in
-            let engine = kind == .parakeet ? text.parakeetTitle : text.engineApple
+            let engine = ForkDictationModelStrings.name(of: kind, text: text)
             return "\(ForkDictationKeyName.name(of: first.key, text: text)) · \(engine)"
         }
     }
@@ -557,12 +564,14 @@ private enum ForkDictationLanguages {
 
 // MARK: - Recognition
 
-/// The engine, Parakeet's model and the language.
+/// The engine and the language.
 private struct ForkDictationRecognitionSection: View {
     let text: ForkDictationStrings
 
     @ObservedObject private var l10n = L10n.shared
     @ObservedObject private var store = ForkParakeetModelStore.shared
+    @ObservedObject private var ultraStore = ForkParakeetModelStore.ultra
+    @ObservedObject private var cohereStore = ForkParakeetModelStore.cohereNano
     @AppStorage(ForkDefaultsKey.dictationEngine) private var engineRaw = ForkDictationEngineSetting.fallback.rawValue
     @AppStorage(ForkDefaultsKey.dictationLocale) private var chosenLocale = ""
 
@@ -573,6 +582,8 @@ private struct ForkDictationRecognitionSection: View {
     /// Re-read on every redraw: the store's state drives it.
     private var engineInUse: Result<ForkDictationEngineKind, ForkDictationFailure> {
         _ = store.state
+        _ = ultraStore.state
+        _ = cohereStore.state
         return ForkDictationEngines.shared.kind(for: setting, language: ForkDictationLanguages.effective(chosenLocale))
     }
 
@@ -580,18 +591,18 @@ private struct ForkDictationRecognitionSection: View {
         Section(text.recognitionTitle) {
             Picker(text.engineTitle, selection: $engineRaw) {
                 Text(text.engineAuto).tag(ForkDictationEngineSetting.auto.rawValue)
-                Text(text.engineParakeet).tag(ForkDictationEngineSetting.parakeet.rawValue)
-                Text(text.engineApple).tag(ForkDictationEngineSetting.apple.rawValue)
+                ForEach(ForkDictationEngineKind.allCases, id: \.storedName) { kind in
+                    Text(ForkDictationModelStrings.option(for: kind, text: text)).tag(kind.setting.rawValue)
+                }
             }
-            .onChange(of: engineRaw) { _, _ in ForkDictationService.sync() }
+            .onChange(of: engineRaw) { _, _ in
+                ForkDictationService.sync()
+                ForkDictationEngines.shared.warmUpIfWanted()
+            }
             if setting == .auto {
-                caption(text.engineAutoCaption)
+                caption(ForkDictationModelStrings.strings(l10n.language).engineAutoCaption)
             }
             inUse
-
-            if setting != .apple, !ForkParakeetCard.isWanted(store: store, engine: engineRaw) {
-                ForkParakeetCard(text: text, store: store)
-            }
 
             Picker(text.languageTitle, selection: $chosenLocale) {
                 Text(automaticTitle).tag("")
@@ -606,12 +617,13 @@ private struct ForkDictationRecognitionSection: View {
     @ViewBuilder
     private var inUse: some View {
         switch engineInUse {
-        case .success(.parakeet):
-            badge(text.engineInUse(text.parakeetTitle), detail: text.onDevice, symbol: "lock.laptopcomputer")
         case .success(.apple):
             let onDevice = ForkAppleSpeechEngine.supportsOnDevice(language: ForkDictationLanguages.effective(chosenLocale))
             badge(text.engineInUse(text.engineApple), detail: onDevice ? text.onDevice : text.onServer,
                   symbol: onDevice ? "lock.laptopcomputer" : "network")
+        case let .success(kind):
+            badge(text.engineInUse(ForkDictationModelStrings.name(of: kind, text: text)), detail: text.onDevice,
+                  symbol: "lock.laptopcomputer")
         case let .failure(failure):
             VStack(alignment: .leading, spacing: 2) {
                 Label(failure.summary(text), systemImage: "exclamationmark.triangle.fill")
@@ -625,7 +637,9 @@ private struct ForkDictationRecognitionSection: View {
     /// Parakeet finds the language by itself: the automatic choice says so
     /// rather than naming one.
     private var automaticTitle: String {
-        if case .success(.parakeet) = engineInUse { return text.languageParakeetAuto }
+        if case let .success(kind) = engineInUse, kind == .parakeet || kind == .parakeetUltra {
+            return text.languageParakeetAuto
+        }
         let automatic = ForkAppleSpeechEngine.resolvedLanguage("")
             .map { ForkDictationLanguages.name(of: $0, in: l10n.language) } ?? "?"
         return text.languageAutomatic(automatic)
@@ -650,19 +664,82 @@ private struct ForkDictationRecognitionSection: View {
     }
 }
 
-/// Parakeet's model: download it (never without a click), follow it, delete it.
+/// Every model dictation can run on this Mac, each with its card, but the
+/// one already shown at the top of the page.
+private struct ForkDictationModelsSection: View {
+    let text: ForkDictationStrings
+
+    @ObservedObject private var l10n = L10n.shared
+    @ObservedObject private var store = ForkParakeetModelStore.shared
+    @ObservedObject private var ultraStore = ForkParakeetModelStore.ultra
+    @ObservedObject private var cohereStore = ForkParakeetModelStore.cohereNano
+    @AppStorage(ForkDefaultsKey.dictationEngine) private var engineRaw = ForkDictationEngineSetting.fallback.rawValue
+
+    var body: some View {
+        let wanted = ForkParakeetCard.wantedModel(engine: engineRaw)
+        Section(ForkDictationModelStrings.strings(l10n.language).modelsTitle) {
+            Text(ForkDictationModelStrings.strings(l10n.language).modelsCaption)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(ForkDictationEngineKind.localModels.reversed(), id: \.storedName) { kind in
+                if kind != wanted, let store = ForkDictationEngines.shared.store(for: kind) {
+                    ForkParakeetCard(text: text, kind: kind, store: store)
+                }
+            }
+        }
+    }
+}
+
+/// A model's card: download it (never without a click), follow it, delete it.
 private struct ForkParakeetCard: View {
     let text: ForkDictationStrings
+    var kind: ForkDictationEngineKind = .parakeet
     @ObservedObject var store: ForkParakeetModelStore
     /// At the top of the page, while the model is missing: its main button
     /// stands out.
     var isProminent = false
 
-    /// Whether the model is still to install for the engine chosen.
-    static func isWanted(store: ForkParakeetModelStore, engine: String) -> Bool {
-        guard (ForkDictationEngineSetting(rawValue: engine) ?? .fallback) != .apple else { return false }
-        if case .installed = store.state { return false }
-        return true
+    /// The model still to install for the engine chosen, if any. Reads
+    /// every store, so a view that calls it redraws with them.
+    static func wantedModel(engine: String) -> ForkDictationEngineKind? {
+        let setting = ForkDictationEngineSetting(rawValue: engine) ?? .fallback
+        return ForkDictationEngineChoice.modelToInstall(setting: setting,
+                                                        installed: ForkDictationEngines.shared.installed)
+    }
+
+    private var words: ForkDictationModelStrings { ForkDictationModelStrings.current }
+
+    private var summary: String {
+        switch kind {
+        case .parakeetUltra: return words.ultraCaption
+        case .cohere: return words.cohereCaption
+        case .parakeet, .apple: return text.parakeetCaption
+        }
+    }
+
+    private var languagesCaption: String {
+        kind == .cohere ? words.cohereLanguagesCaption : text.parakeetLanguagesCaption
+    }
+
+    private var attribution: String {
+        switch kind {
+        case .parakeetUltra: return words.ultraAttribution
+        case .cohere: return words.cohereAttribution
+        case .parakeet, .apple: return text.parakeetAttribution
+        }
+    }
+
+    private var modelLicense: URL {
+        kind == .cohere ? Self.apacheLicense : Self.ccByLicense
+    }
+
+    private var modelPage: URL {
+        switch kind {
+        case .parakeetUltra: return Self.ultraPage
+        case .cohere: return Self.coherePage
+        case .parakeet, .apple: return Self.parakeetPage
+        }
     }
 
     var body: some View {
@@ -670,20 +747,20 @@ private struct ForkParakeetCard: View {
             HStack(spacing: 8) {
                 Image(systemName: "cpu")
                     .foregroundStyle(.purple)
-                Text(text.parakeetTitle)
+                Text(ForkDictationModelStrings.name(of: kind, text: text))
                     .fontWeight(.medium)
                 Spacer()
                 stateControl
             }
-            caption(text.parakeetCaption)
+            caption(summary)
             stateDetail
-            caption(text.parakeetLanguagesCaption)
+            caption(languagesCaption)
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                caption(text.parakeetAttribution)
+                caption(attribution)
                 Spacer(minLength: 0)
-                Link(text.licenseLink, destination: Self.modelLicense)
+                Link(text.licenseLink, destination: modelLicense)
                     .font(.caption)
-                Link(text.modelPageLink, destination: Self.modelPage)
+                Link(text.modelPageLink, destination: modelPage)
                     .font(.caption)
             }
         }
@@ -754,8 +831,11 @@ private struct ForkParakeetCard: View {
         }
     }
 
-    private static let modelLicense = URL(string: "https://creativecommons.org/licenses/by/4.0/")!
-    private static let modelPage = URL(string: "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3")!
+    private static let ccByLicense = URL(string: "https://creativecommons.org/licenses/by/4.0/")!
+    private static let apacheLicense = URL(string: "https://www.apache.org/licenses/LICENSE-2.0")!
+    private static let parakeetPage = URL(string: "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3")!
+    private static let ultraPage = URL(string: "https://huggingface.co/moondream/parakeet-ultra")!
+    private static let coherePage = URL(string: "https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano")!
 
     private static func size(_ bytes: Int64) -> String {
         ByteCountFormatter.string(fromByteCount: max(0, bytes), countStyle: .file)
@@ -1106,6 +1186,8 @@ private struct ForkDictationPermissionsSection: View {
     @ObservedObject private var permissions = Permissions.shared
     @ObservedObject private var secureInput = SecureInputMonitor.shared
     @ObservedObject private var store = ForkParakeetModelStore.shared
+    @ObservedObject private var ultraStore = ForkParakeetModelStore.ultra
+    @ObservedObject private var cohereStore = ForkParakeetModelStore.cohereNano
     @AppStorage(ForkDefaultsKey.dictationEngine) private var engineRaw = ForkDictationEngineSetting.fallback.rawValue
     @AppStorage(ForkDefaultsKey.dictationLocale) private var chosenLocale = ""
     @AppStorage(ForkDefaultsKey.dictationShortcuts) private var shortcutsStorage = ""
@@ -1117,6 +1199,8 @@ private struct ForkDictationPermissionsSection: View {
     /// the dictation's language or any shortcut's own.
     private var appleMayServe: Bool {
         _ = store.state
+        _ = ultraStore.state
+        _ = cohereStore.state
         _ = shortcutsStorage
         let setting = ForkDictationEngineSetting(rawValue: engineRaw) ?? .fallback
         if setting == .apple { return true }

@@ -5,13 +5,15 @@ import Combine
 import Foundation
 import os
 
-/// Parakeet as a dictation engine: the model is loaded at the first press
-/// (or ahead of it, once installed), shared by every dictation, and freed
-/// after a few idle minutes.
+/// A model on this Mac as a dictation engine (Parakeet v3, Parakeet Ultra,
+/// Cohere Transcribe): the model is loaded at the first press (or ahead of
+/// it, once installed), shared by every dictation, and freed after a few
+/// idle minutes.
 ///
-/// Main thread only. The model itself runs on `ForkParakeetEngine`'s queue.
+/// Main thread only. The model itself runs on its core's queue
+/// (`ForkLocalSpeechCore`).
 final class ForkParakeetSpeechEngine: ForkDictationEngine {
-    let kind = ForkDictationEngineKind.parakeet
+    let kind: ForkDictationEngineKind
     /// Parakeet only works once the capture is over: nothing fails while the
     /// person speaks.
     var onFailure: ((ForkDictationFailure) -> Void)?
@@ -24,8 +26,11 @@ final class ForkParakeetSpeechEngine: ForkDictationEngine {
         case loaded(URL)
     }
 
-    private let core: ForkParakeetEngine
+    private let core: ForkLocalSpeechCore
     private let store: ForkParakeetModelStore
+    /// The code handed to the model for a dictation language (BCP 47), nil
+    /// to let it find the language.
+    private let languageCode: (String) -> String?
     /// Minutes before an idle model is freed: the setting, unless a test
     /// injects its own.
     private let unloadDelay: () -> TimeInterval
@@ -40,7 +45,7 @@ final class ForkParakeetSpeechEngine: ForkDictationEngine {
     /// Bumped by `begin` and `cancel`: a transcription that answers for an
     /// older dictation is dropped.
     private var session = 0
-    private var languageCode: String?
+    private var sessionLanguage: String?
     /// A dictation is between `begin` and its answer: the model stays.
     private var isBusy = false
     /// History transcriptions under way: they share the loaded model but
@@ -52,11 +57,15 @@ final class ForkParakeetSpeechEngine: ForkDictationEngine {
     /// How many loads actually reached the model, for the checks.
     private(set) var loadCount = 0
 
-    init(core: ForkParakeetEngine = ForkParakeetEngine(),
+    init(kind: ForkDictationEngineKind = .parakeet,
+         core: ForkLocalSpeechCore = ForkParakeetEngine(),
          store: ForkParakeetModelStore = .shared,
+         languageCode: @escaping (String) -> String? = ForkParakeetSpeechEngine.parakeetCode,
          unloadDelay: (() -> TimeInterval)? = nil) {
+        self.kind = kind
         self.core = core
         self.store = store
+        self.languageCode = languageCode
         self.unloadDelay = unloadDelay ?? {
             let minutes = UserDefaults.standard.integer(forKey: ForkDefaultsKey.dictationUnloadMinutes)
             return TimeInterval(max(1, minutes == 0 ? 5 : minutes) * 60)
@@ -100,10 +109,7 @@ final class ForkParakeetSpeechEngine: ForkDictationEngine {
         session += 1
         isBusy = true
         unloadTimer?.invalidate()
-        let code = ForkParakeetLanguages.baseCode(language)
-        // Only a language Parakeet knows filters the alphabet; it finds the
-        // language itself either way.
-        languageCode = ForkParakeetLanguages.supported.contains(code) ? code : nil
+        sessionLanguage = languageCode(language)
         ensureLoaded { _ in }
         return nil
     }
@@ -112,7 +118,7 @@ final class ForkParakeetSpeechEngine: ForkDictationEngine {
 
     func finish(samples: [Float], completion: @escaping (Result<String, ForkDictationFailure>) -> Void) {
         let session = self.session
-        let languageCode = self.languageCode
+        let languageCode = sessionLanguage
         isBusy = true
         ensureLoaded { [weak self] failure in
             guard let self, self.session == session else { return }
@@ -120,15 +126,16 @@ final class ForkParakeetSpeechEngine: ForkDictationEngine {
                 self.answer(.failure(failure), completion)
                 return
             }
-            self.core.transcribe(samples, languageCode: languageCode) { [weak self] result in
+            let started = Date()
+            self.core.transcribeText(samples, languageCode: languageCode) { [weak self] result in
                 guard let self, self.session == session else { return }
                 switch result {
-                case let .success(transcript):
-                    self.log.debug("transcribed \(transcript.audioDuration, format: .fixed(precision: 1)) s in \(transcript.processingTime, format: .fixed(precision: 2)) s")
-                    self.answer(.success(transcript.text), completion)
+                case let .success(text):
+                    self.log.debug("transcribed \(Double(samples.count) / 16_000, format: .fixed(precision: 1)) s in \(Date().timeIntervalSince(started), format: .fixed(precision: 2)) s")
+                    self.answer(.success(text), completion)
                 case let .failure(error):
                     self.log.error("transcription failed: \(String(describing: error), privacy: .public)")
-                    self.answer(.failure(Self.failure(for: error)), completion)
+                    self.answer(.failure(self.failure(for: error)), completion)
                 }
             }
         }
@@ -148,8 +155,7 @@ final class ForkParakeetSpeechEngine: ForkDictationEngine {
     /// time). `completion` on the main thread, always called once.
     func transcribeDetached(_ samples: [Float], language: String,
                             completion: @escaping (Result<String, ForkDictationFailure>) -> Void) {
-        let code = ForkParakeetLanguages.baseCode(language)
-        let languageCode = ForkParakeetLanguages.supported.contains(code) ? code : nil
+        let languageCode = self.languageCode(language)
         detachedCount += 1
         unloadTimer?.invalidate()
         let done: (Result<String, ForkDictationFailure>) -> Void = { [weak self] result in
@@ -162,10 +168,10 @@ final class ForkParakeetSpeechEngine: ForkDictationEngine {
         ensureLoaded { [weak self] failure in
             guard let self else { return completion(.failure(.transcriptionFailed)) }
             if let failure { return done(.failure(failure)) }
-            self.core.transcribe(samples, languageCode: languageCode) { result in
+            self.core.transcribeText(samples, languageCode: languageCode) { [weak self] result in
                 switch result {
-                case let .success(transcript): done(.success(transcript.text))
-                case let .failure(error): done(.failure(Self.failure(for: error)))
+                case let .success(text): done(.success(text))
+                case let .failure(error): done(.failure(self?.failure(for: error) ?? .transcriptionFailed))
                 }
             }
         }
@@ -231,7 +237,7 @@ final class ForkParakeetSpeechEngine: ForkDictationEngine {
     /// downloading 461 MB again.
     private func loadFailed(_ error: Error, directory: URL, generation: Int, retrying: Bool) {
         load = .idle
-        if case .missingModel = error as? ForkParakeetError {
+        if core.isMissingModel(error) {
             finishWaiters(.modelMissing)
             return
         }
@@ -241,8 +247,9 @@ final class ForkParakeetSpeechEngine: ForkDictationEngine {
             ensureLoaded(retrying: false) { failure in waiting.forEach { $0(failure) } }
             return
         }
+        let store = store
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let damaged = !ForkParakeetManifest.missing(in: directory, checksum: true).isEmpty
+            let damaged = store.isDamaged(directory)
             DispatchQueue.main.async {
                 guard let self, self.loadGeneration == generation else { return }
                 self.finishWaiters(damaged ? .modelDamaged : .transcriptionFailed)
@@ -276,8 +283,14 @@ final class ForkParakeetSpeechEngine: ForkDictationEngine {
 
     /// A missing file is a missing model; anything else while transcribing
     /// is a failed transcription.
-    private static func failure(for error: Error) -> ForkDictationFailure {
-        if case .missingModel = error as? ForkParakeetError { return .modelMissing }
-        return .transcriptionFailed
+    private func failure(for error: Error) -> ForkDictationFailure {
+        core.isMissingModel(error) ? .modelMissing : .transcriptionFailed
+    }
+
+    /// Parakeet's code for a dictation language: only a language it knows
+    /// filters the alphabet; it finds the language itself either way.
+    static func parakeetCode(_ language: String) -> String? {
+        let code = ForkParakeetLanguages.baseCode(language)
+        return ForkParakeetLanguages.supported.contains(code) ? code : nil
     }
 }

@@ -392,13 +392,3 @@ final class ForkDictationArchive: ObservableObject {
         return Array(UnsafeBufferPointer(start: converted, count: Int(output.frameLength)))
     }
 }
-
-extension ForkDictationEngineKind {
-    /// How a record names its engine.
-    var storedName: String {
-        switch self {
-        case .parakeet: return "parakeet"
-        case .apple: return "apple"
-        }
-    }
-}

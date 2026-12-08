@@ -36,7 +36,12 @@ enum ForkParakeetStoreError: Error, Equatable {
 final class ForkParakeetModelStore: ObservableObject {
     typealias Manifest = ForkParakeetManifest
 
-    static let shared = ForkParakeetModelStore()
+    /// Parakeet v3: the dictation's, the meetings' and the file
+    /// transcription's model.
+    static let shared = ForkParakeetModelStore(spec: .parakeetV3)
+    /// The other models the dictation can run (`ForkDictationModel`).
+    static let ultra = ForkParakeetModelStore(spec: .parakeetUltra)
+    static let cohereNano = ForkParakeetModelStore(spec: .cohereNano)
 
     enum State: Equatable {
         case notInstalled
@@ -56,12 +61,16 @@ final class ForkParakeetModelStore: ObservableObject {
     let modelsDirectory: URL?
     let fluidAudioCache: URL?
     let files: [Manifest.File]
+    let spec: ForkSpeechModelSpec
 
     /// `~/Library/Application Support/FluidAudio/Models/parakeet-tdt-0.6b-v3`.
-    static var defaultFluidAudioCache: URL? {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+    static var defaultFluidAudioCache: URL? { fluidAudioCache(for: .parakeetV3) }
+
+    static func fluidAudioCache(for spec: ForkSpeechModelSpec) -> URL? {
+        guard let folder = spec.fluidAudioFolder else { return nil }
+        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
             .appendingPathComponent("FluidAudio/Models", isDirectory: true)
-            .appendingPathComponent(Manifest.folderName, isDirectory: true)
+            .appendingPathComponent(folder, isDirectory: true)
     }
 
     private let work = DispatchQueue(label: "fork.dictation.parakeet-store", qos: .utility)
@@ -73,26 +82,29 @@ final class ForkParakeetModelStore: ObservableObject {
     private var download: ForkParakeetDownload?
     private var busy = false
 
-    private convenience init() {
+    private convenience init(spec: ForkSpeechModelSpec) {
         self.init(modelsDirectory: PrivateFileStore.containerURL?.appendingPathComponent("Models", isDirectory: true),
-                  fluidAudioCache: Self.defaultFluidAudioCache)
+                  fluidAudioCache: Self.fluidAudioCache(for: spec), spec: spec)
     }
 
-    init(modelsDirectory: URL?, fluidAudioCache: URL?, files: [Manifest.File] = Manifest.files) {
+    /// `files`: the spec's own unless a test gives a smaller set.
+    init(modelsDirectory: URL?, fluidAudioCache: URL?, spec: ForkSpeechModelSpec = .parakeetV3,
+         files: [Manifest.File]? = nil) {
         self.modelsDirectory = modelsDirectory
         self.fluidAudioCache = fluidAudioCache
-        self.files = files
+        self.spec = spec
+        self.files = files ?? spec.files
         refresh()
     }
 
     /// The complete model folder.
     var directory: URL? {
-        modelsDirectory?.appendingPathComponent(Manifest.folderName, isDirectory: true)
+        modelsDirectory?.appendingPathComponent(spec.folderName, isDirectory: true)
     }
 
     /// The folder a download fills before it is renamed into `directory`.
     var stagingDirectory: URL? {
-        modelsDirectory?.appendingPathComponent(Manifest.folderName + ".partial", isDirectory: true)
+        modelsDirectory?.appendingPathComponent(spec.folderName + ".partial", isDirectory: true)
     }
 
     /// The folder to load the models from, nil until installed.
@@ -102,6 +114,12 @@ final class ForkParakeetModelStore: ObservableObject {
     }
 
     var isBusy: Bool { busy }
+
+    /// Whether the installed files no longer match their checksums. Reads
+    /// every byte: off the main thread only.
+    func isDamaged(_ directory: URL) -> Bool {
+        !Manifest.missing(files, in: directory, checksum: true).isEmpty
+    }
 
     var totalBytes: Int64 { Manifest.totalBytes(of: files) }
 
@@ -188,7 +206,7 @@ final class ForkParakeetModelStore: ObservableObject {
         guard isCurrent(current) else { return }
         let total = Manifest.totalBytes(of: files)
         state = .downloading(progress: 0, received: 0, total: total)
-        let download = ForkParakeetDownload(files: files, staging: staging, report: { [weak self] phase in
+        let download = ForkParakeetDownload(files: files, spec: spec, staging: staging, report: { [weak self] phase in
             DispatchQueue.main.async {
                 guard let self, self.isCurrent(current) else { return }
                 switch phase {
@@ -344,6 +362,7 @@ private final class ForkParakeetDownload: NSObject, URLSessionDataDelegate {
     }
 
     private let files: [Manifest.File]
+    private let spec: ForkSpeechModelSpec
     private let staging: URL
     private let report: (Phase) -> Void
     private let completion: (Result<Void, ForkParakeetStoreError>) -> Void
@@ -369,10 +388,11 @@ private final class ForkParakeetDownload: NSObject, URLSessionDataDelegate {
     private var finished = false
     private var lastReport = Date.distantPast
 
-    init(files: [Manifest.File], staging: URL,
+    init(files: [Manifest.File], spec: ForkSpeechModelSpec = .parakeetV3, staging: URL,
          report: @escaping (Phase) -> Void,
          completion: @escaping (Result<Void, ForkParakeetStoreError>) -> Void) {
         self.files = files
+        self.spec = spec
         self.staging = staging
         self.report = report
         self.completion = completion
@@ -411,7 +431,7 @@ private final class ForkParakeetDownload: NSObject, URLSessionDataDelegate {
         guard index < files.count else { return finish(.success(())) }
         let file = files[index]
         guard let target = Manifest.location(of: file, in: staging),
-              let url = Manifest.downloadURL(for: file),
+              let url = spec.downloadURL(for: file),
               let session
         else { return finish(.failure(.io)) }
         let manager = FileManager.default

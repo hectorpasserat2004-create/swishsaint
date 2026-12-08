@@ -43,7 +43,9 @@ extension ForkDictationService {
         let store = ForkParakeetModelStore.shared
         return ForkDictationParakeetOffer.decide(
             reason: reason, enabled: Self.isWanted, engine: ForkDictationEngines.setting,
-            installed: engines.isParakeetInstalled, canClone: store.canCloneFromFluidAudioCache,
+            installed: ForkDictationEngineChoice.modelToInstall(setting: ForkDictationEngines.setting,
+                                                                installed: engines.installed) == nil,
+            canClone: store.canCloneFromFluidAudioCache,
             alreadyOffered: UserDefaults.standard.bool(forKey: ForkDefaultsKey.dictationParakeetOffered),
             busy: machine.isBusy || store.isBusy || parakeetOfferAlert != nil)
     }
