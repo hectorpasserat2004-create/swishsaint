@@ -26,7 +26,8 @@ final class ForkDictationService: ObservableObject {
     /// Whether the shortcuts are being watched.
     @Published private(set) var isRunning = false
 
-    /// A hands-free dictation stops after this long without a voice.
+    /// A hands-free dictation stops after this long without a voice, and
+    /// writes what was said before.
     static let silenceLimit: TimeInterval = 60
     /// Thirty seconds before the time limit, the clock turns orange.
     static let nearLimitLead: TimeInterval = 30
@@ -35,8 +36,9 @@ final class ForkDictationService: ObservableObject {
     static let shortestCapture: TimeInterval = 0.35
     static let quietPeak: Float = 0.004
     /// A level (0…1, `ForkDictationSupport.level`) above this is a voice for
-    /// the hands-free silence limit: about -38 dB.
-    static let voiceLevel: Float = 0.3
+    /// the hands-free silence limit: about -42 dB. A quiet voice, or a
+    /// headset microphone, stays above it; a quiet room stays below.
+    static let voiceLevel: Float = 0.2
     /// Speaking this long into a held shortcut makes another key part of the
     /// dictation rather than a keyboard shortcut.
     static let committedSpeech: TimeInterval = 1
