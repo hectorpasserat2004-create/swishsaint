@@ -49,6 +49,7 @@ notch-meetings8    Sources/Vorssaint/UI/Settings/NotchSettings.swift           #
 notch-calendar-crm   Sources/Vorssaint/Services/Notch/NotchCalendarService.swift  # calendrier de l'île : chaque lecture reçoit les RDV du CRM (fusionnés, sans doublon) ; le compte à rebours et la tuile les voient aussi
 notch-calendar-crm2  Sources/Vorssaint/UI/Notch/NotchCalendarView.swift          # calendrier de l'île : la carte d'un RDV avec visio ou du CRM (Rejoindre, Copier le lien, menu) — hors de NotchCalendarEventRow, extrait par generate_sources.py
 notch-calendar-crm3  Sources/Vorssaint/UI/Settings/NotchSettings.swift          # calendrier de l'île : réglage « Afficher les RDV du CRM » dans Contenu › Calendrier (seulement avec un CRM importé)
+notch-calendar-crm4  Sources/Vorssaint/Services/Notch/NotchCalendarService.swift  # crochet statique (sans type du fork) : le service est compilé par les tests officiels ; ForkBootstrap y branche la fusion des RDV du CRM
 #
 # Sauvegarde du Mac (Fork/MacBackup/README.md). La page de réglages passe par settings4, le démarrage par bootstrap.
 # L'agent sans interface (main.swift, hors TEST_SOURCES) :

@@ -18,6 +18,7 @@ enum ForkBootstrap {
                 || ForkMacBackupIsland.activate(notice) || ForkGlanceIsland.activate(notice)
                 || ForkTranscribeIsland.activate(notice)
         }
+        NotchCalendarService.forkMerged = { ForkCalendarAppointments.shared.merged($0, interval: $1) } // seam notch-calendar-crm4
         SettingsDirectoryItem.forkSections = { ForkSettingsPages.sections($0, language: $1) } // seam settings3
         ForkNotchDictations.start()
         ForkMeetingIslandStrip.start()
