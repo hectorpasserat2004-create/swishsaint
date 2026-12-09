@@ -9,6 +9,7 @@ enum ForkDefaultsTests {
         backup(suite)
         legacy(suite)
         strings(suite)
+        ForkSettingsDirectoryTests.run(suite)
     }
 
     private static func keys(_ suite: TestSuite) {
@@ -22,7 +23,7 @@ enum ForkDefaultsTests {
         suite.expect(Set(ForkDefaults.registered.keys).isDisjoint(with: Defaults.registeredDefaults.keys),
                      "no fork setting shadows an official one")
         // Settings added since the fork never had a pre-fork name.
-        let addedSinceFork: Set<String> = [ForkDefaultsKey.cancelEnabled, ForkDefaultsKey.gridModifierKeys,
+        let addedBeforeMacBackup: Set<String> = [ForkDefaultsKey.cancelEnabled, ForkDefaultsKey.gridModifierKeys,
                                            ForkDefaultsKey.strongerModifierKeys, ForkDefaultsKey.previewAtPointer,
                                            ForkDefaultsKey.sizeCycleEnabled,
                                            ForkDefaultsKey.dictationEnabled, ForkDefaultsKey.dictationTrigger,
@@ -31,7 +32,7 @@ enum ForkDefaultsTests {
                                            ForkDefaultsKey.dictationShortcuts, ForkDefaultsKey.dictationEngine,
                                            ForkDefaultsKey.dictationMicrophone, ForkDefaultsKey.dictationAddsToHistory,
                                            ForkDefaultsKey.dictationFeedback, ForkDefaultsKey.dictationStopsOnSilence,
-                                           ForkDefaultsKey.dictationUnloadMinutes,
+                                           ForkDefaultsKey.dictationUnloadMinutes, ForkDefaultsKey.dictationMaxMinutes,
                                            ForkDefaultsKey.dictationKeepsHistory,
                                            ForkDefaultsKey.meetingsEnabled, ForkDefaultsKey.meetingsCaptureTarget,
                                            ForkDefaultsKey.meetingsSystemAudio, ForkDefaultsKey.meetingsMicrophone,
@@ -45,7 +46,13 @@ enum ForkDefaultsTests {
                                            ForkDefaultsKey.meetingsNotifySaved, ForkDefaultsKey.meetingsNotifyWarnings,
                                            ForkDefaultsKey.meetingsNotifyResults, ForkDefaultsKey.meetingsSounds,
                                            ForkDefaultsKey.meetingsPauseShortcut, ForkDefaultsKey.meetingsMarkerShortcut,
-                                           ForkDefaultsKey.meetingsSummarize]
+                                           ForkDefaultsKey.meetingsSummarize,
+                                           ForkDefaultsKey.meetingsNudge, ForkDefaultsKey.meetingsLookback,
+                                           ForkDefaultsKey.meetingsIslandAppointments]
+        let addedSinceFork = addedBeforeMacBackup.union(ForkMacBackupDefaults.registered.keys)
+            .union(ForkGlanceDefaults.registered.keys)
+            .union(ForkTranscribeDefaults.registered.keys)
+            .union([ForkDefaultsKey.islandHidesFullscreenMedia])
         suite.expect(Set(ForkDefaults.legacyKeys.values) == Set(ForkDefaults.registered.keys).subtracting(addedSinceFork)
                         && ForkDefaults.legacyKeys.count == ForkDefaults.registered.count - addedSinceFork.count,
                      "every setting of the pre-fork test builds has its new name, and only those")
@@ -60,6 +67,14 @@ enum ForkDefaultsTests {
                               && ForkDefaults.registered[$0] == nil
                       },
                      "the update window's memory (last build run, notes read, notes kept) stays on this Mac")
+        suite.expect(ForkGlanceDefaults.machineKeys.allSatisfy {
+                         $0.hasPrefix("fork.glance.") && !ForkDefaults.backupKeys.contains($0)
+                             && ForkDefaults.registered[$0] == nil
+                     },
+                     "Glance Focus's camera, pause and last layout stay on this Mac, and are never registered")
+        suite.expect(ForkGlanceDefaults.registered.keys.allSatisfy { ForkDefaults.backupKeys.contains($0) }
+                        && ForkDefaults.registered[ForkDefaultsKey.glanceEnabled] as? Bool == false,
+                     "every Glance Focus setting goes into the backup, and the feature starts off")
         suite.expect(!ForkDefaults.backupKeys.contains(ForkDefaultsKey.dictationParakeetOffered),
                      "the Parakeet offer already made stays on this Mac")
         suite.expect(!ForkDefaults.backupKeys.contains(ForkDefaultsKey.meetingsFolder),
@@ -150,12 +165,22 @@ enum ForkDefaultsTests {
                         && current[ForkDefaultsKey.previewEnabled] as? Bool == true
                         && current[ForkDefaultsKey.updatePostponedBuild] == nil,
                      "an export writes the fork settings, never the postponed update")
+        suite.expect(Set(current.keys) == Set(ForkDefaults.registered.keys)
+                        && current[ForkDefaultsKey.linkedResizeEnabled] as? Bool
+                            == ForkDefaults.registered[ForkDefaultsKey.linkedResizeEnabled] as? Bool
+                        && defaults.object(forKey: ForkDefaultsKey.linkedResizeEnabled) == nil,
+                     "CLI export includes untouched defaults without registering them or changing preferences")
         defaults.removePersistentDomain(forName: name)
 
         let service = source("Sources/Vorssaint/Services/SettingsBackup.swift")
-        suite.expect(service.contains("try data.write(to: url, options: .atomic)\n            ForkBackup.addForkSettings(toBackupAt: url) // FORK(backup)")
-                        && service.contains("static func readSettings(at url: URL) -> [String: Any]? {\n        ForkBackup.rememberForkSettings(inBackupAt: url) // FORK(backup)")
-                        && service.contains("ForkBackup.applyRememberedForkSettings() // FORK(backup)\n        FeatureRuntime.shared.relaunchApp()"),
+        // The official tests extract write(to:), readSettings(at:) and apply(settings:):
+        // the seams live in their callers (export panel, import panel, relaunch, CLI).
+        suite.expect(service.contains("return write(to: url) && ForkBackup.addForkSettings(toBackupAt: url) // FORK(backup)")
+                        && service.contains("return panel.url.map(ForkBackup.rememberingForkSettings(inBackupAt:)) // FORK(backup)")
+                        && service.contains("apply(settings: settings)\n        ForkBackup.applyRememberedForkSettings() // FORK(backup)\n        FeatureRuntime.shared.relaunchApp()")
+                        && service.contains("ForkBackup.addForkSettings(toBackupAt: URL(fileURLWithPath: path)) // FORK(backup)")
+                        && service.contains("readSettings(at: ForkBackup.rememberingForkSettings(inBackupAt: URL(fileURLWithPath: path)))")
+                        && service.contains("apply(settings: settings)\n            ForkBackup.applyRememberedForkSettings() // FORK(backup)"),
                      "export adds the fork settings to the file, import reads and applies them before relaunching (seam backup)")
     }
 

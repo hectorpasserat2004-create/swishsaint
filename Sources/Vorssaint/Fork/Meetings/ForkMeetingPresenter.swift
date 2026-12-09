@@ -72,10 +72,10 @@ final class ForkMeetingPresenter {
     var windowNumbers: [Int] { ([pill.windowNumber, bubble.windowNumber] + offerUI.windowNumbers).compactMap { $0 } }
     var pillWindow: NSWindow? { pill.window }
 
-    /// `levels` is read on the main thread fifteen times a second while
-    /// recording: the engine's latest levels, from under its lock, between 0
-    /// and 1. `onFailureAction` runs a failure's button in the bubble; without
-    /// it the bubble shows no button.
+    /// `levels` is read on the main thread fifteen times a second while a
+    /// meter is on screen: the engine's latest levels, from under its lock,
+    /// between 0 and 1. `onFailureAction` runs a failure's button in the
+    /// bubble; without it the bubble shows no button.
     func configure(levels: @escaping () -> ForkMeetingLevels,
                    onPause: @escaping () -> Void,
                    onResume: @escaping () -> Void,
@@ -91,11 +91,12 @@ final class ForkMeetingPresenter {
         }
         let actions = ForkMeetingPill.Actions(pause: onPause, resume: onResume, stop: onStop, toggleTarget: onToggleTarget,
                                               continueRecording: { ForkMeetingService.shared.continueRecording() })
-        pill.configure(levels: levels, actions: actions)
+        pill.configure(actions: actions)
         pill.stepsAside = Self.pillStepsAside
         pill.prepare()
-        // The island's strip and live card read the same levels and do the same.
-        ForkMeetingIslandModel.shared.levels = levels
+        // The pill's, the island strip's and the live card's meters read the
+        // levels once for all of them; the card's buttons do what the pill's do.
+        ForkMeetingLevelFeed.shared.source = levels
         ForkMeetingIslandModel.shared.actions = actions
         failureAction = onFailureAction
     }
@@ -112,8 +113,13 @@ final class ForkMeetingPresenter {
         switch effect {
         case let .showPill(state):
             showPill(state)
+        case .notice(.notOffered):
+            showNotOffered()
         case let .notice(notice):
             lastShown = (notice, show(notice, detail: nil))
+        case .announce(.notOffered):
+            // With a shortcut set, the line names it too.
+            announce(ForkMeetingLiveText.sentences(text.noticeNotOffered, notOfferedDetail))
         case let .announce(announcement):
             announce(announcement.text(text))
         case let .notify(notice):
@@ -140,6 +146,17 @@ final class ForkMeetingPresenter {
             showEndingSoon(until: until)
         case .hideEndingSoon:
             hideEndingSoon()
+        // An offer again: silenced with the offers (nothing listens then).
+        case let .nudgeOffer(offer) where ForkMeetingNotifyEvent.isOn(.offers):
+            nudgeOffer(offer)
+        case .nudgeOffer:
+            break
+        case .startScheduled:
+            break
+        case let .reopenOffer(offer) where ForkMeetingNotifyEvent.isOn(.offers):
+            reopenOffer(offer)
+        case .reopenOffer:
+            hideOffer()
         }
         // What was said of a card gone is said again for the next one.
         if ForkMeetingSpoken.forgets(after: effect) { spoken.forget() }
@@ -376,6 +393,48 @@ final class ForkMeetingPresenter {
         }
     }
 
+    /// "Sent to <CRM>" or "Not sent to <CRM>", the meeting's name under it
+    /// (never its Google Meet code), [Show]: a result, silenced with the
+    /// others on the page. An automatic send without a sure appointment
+    /// says "Choose the appointment" instead, and its button opens the
+    /// meeting with the choice.
+    func showCastral(folder: URL, name: String, outcome: ForkCastralOutcome) {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { self.showCastral(folder: folder, name: name, outcome: outcome) }
+            return
+        }
+        let wait = savedAt.map { Self.savedHold - Date().timeIntervalSince($0) } ?? 0
+        guard wait <= 0 else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+                self?.savedAt = nil
+                self?.showCastral(folder: folder, name: name, outcome: outcome)
+            }
+            return
+        }
+        let text = self.text
+        let sent = outcome == .sent
+        let chooses = outcome == .needsChoice
+        let title = sent ? text.noticeCastralSent(name) : chooses ? text.noticeCastralChoose : text.noticeCastralFailed(name)
+        let detail = ForkMeetingExportDocument.name(folder.lastPathComponent, meetCode: nil, includesMeetCode: false)
+        announce(ForkMeetingLiveText.sentences(title, detail))
+        guard ForkMeetingNotifyEvent.isOn(.results) else { return }
+        let shown = present({ dismiss in
+            ForkMeetingCard(symbol: sent ? "paperplane.fill" : chooses ? "questionmark.circle.fill" : "xmark.circle.fill",
+                            tint: sent ? .green : chooses ? .orange : .red,
+                            title: title, lines: [detail],
+                            actions: [ForkMeetingCard.Action(title: chooses ? text.castralChooseAction : text.actionShowMeeting,
+                                                             prominent: true) {
+                                ForkMeetingLibraryWindow.shared.show(folder: folder)
+                                if chooses { ForkMeetingExports.shared.chooseCastral(folder) }
+                                dismiss()
+                            }])
+        }, height: Self.savedCardHeight, hold: sent ? Self.savedHold : Self.cardHold)
+        if ForkMeetingServiceSupport.notifies(shownInIsland: shown.island, shownInBubble: shown.bubble,
+                                              canNotify: Self.canNotify) {
+            Notifier.post(title: title, body: detail)
+        }
+    }
+
     /// Said to VoiceOver only: what the pill shows without a word VoiceOver
     /// would hear change (the picture frozen).
     func say(_ message: String) {
@@ -420,7 +479,7 @@ final class ForkMeetingPresenter {
         hideAll()
         context = ForkMeetingLiveContext()
         failureAction = nil
-        pill.configure(levels: { ForkMeetingLevels() }, actions: ForkMeetingPill.Actions())
+        pill.configure(actions: ForkMeetingPill.Actions())
         ForkMeetingIslandModel.shared.reset()
     }
 
@@ -585,7 +644,7 @@ final class ForkMeetingPresenter {
                 })
             }
         case .resumed, .microphone, .displayChanged, .neverOffered, .neverOfferedWebCalls, .alwaysChosen,
-             .announcementCopied, .askedAgain:
+             .announcementCopied, .askedAgain, .notOffered:
             tint = .accentColor
         case .marked:
             tint = .yellow

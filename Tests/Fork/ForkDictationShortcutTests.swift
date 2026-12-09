@@ -11,6 +11,7 @@ enum ForkDictationShortcutTests {
         problems(suite)
         table(suite)
         engine(suite)
+        models(suite)
         presentation(suite)
         failures(suite)
     }
@@ -129,7 +130,9 @@ enum ForkDictationShortcutTests {
     }
 
     private static func engine(_ suite: TestSuite) {
-        let resolve = ForkDictationEngineChoice.resolve
+        let resolve: (ForkDictationEngineSetting, Bool, String) -> Result<ForkDictationEngineKind, ForkDictationFailure> = {
+            ForkDictationEngineChoice.resolve(setting: $0, parakeetInstalled: $1, language: $2)
+        }
         suite.expect(resolve(.auto, true, "fr-FR") == .success(.parakeet)
                         && resolve(.auto, true, "") == .success(.parakeet)
                         && resolve(.auto, true, "uk") == .success(.parakeet),
@@ -154,6 +157,68 @@ enum ForkDictationShortcutTests {
                      "automatic on a Japanese Mac goes to Apple, on a French one to Parakeet")
     }
 
+    private static func models(_ suite: TestSuite) {
+        typealias Choice = ForkDictationEngineChoice
+        let all = ForkDictationInstalledModels(parakeet: true, parakeetUltra: true, cohere: true)
+        let resolve = { (setting: ForkDictationEngineSetting, installed: ForkDictationInstalledModels, language: String) in
+            Choice.resolve(setting: setting, installed: installed, language: language)
+        }
+        suite.expect(resolve(.auto, all, "fr-FR") == .success(.cohere)
+                        && resolve(.auto, all, "ja") == .success(.cohere),
+                     "automatic: Cohere first when installed and it knows the language")
+        suite.expect(resolve(.auto, all, "uk") == .success(.parakeetUltra)
+                        && resolve(.auto, ForkDictationInstalledModels(parakeet: true, parakeetUltra: true), "fr")
+                            == .success(.parakeetUltra),
+                     "automatic: Parakeet Ultra next, and for the languages Cohere does not know")
+        suite.expect(resolve(.auto, ForkDictationInstalledModels(parakeet: true, cohere: true), "uk") == .success(.parakeet)
+                        && resolve(.auto, ForkDictationInstalledModels(cohere: true), "uk") == .success(.apple)
+                        && resolve(.auto, ForkDictationInstalledModels(cohere: true), "tr") == .success(.apple),
+                     "automatic: Parakeet v3, then Apple")
+        suite.expect(resolve(.parakeetUltra, ForkDictationInstalledModels(parakeet: true), "fr") == .failure(.modelMissing)
+                        && resolve(.cohere, ForkDictationInstalledModels(parakeetUltra: true), "fr") == .failure(.modelMissing)
+                        && resolve(.cohere, all, "uk") == .success(.cohere)
+                        && resolve(.parakeetUltra, all, "fr") == .success(.parakeetUltra),
+                     "a model chosen by name: that one or a missing model, never another")
+        suite.expect(Choice.cohereLanguages.count == 14 && Choice.cohereCode("fr-FR") == "fr"
+                        && Choice.cohereCode("zh-Hans") == "zh" && Choice.cohereCode("uk") == nil
+                        && Choice.cohereCode("") == nil,
+                     "Cohere is told its 14 languages, nothing for the others")
+
+        let none = ForkDictationInstalledModels()
+        suite.expect(Choice.modelToInstall(setting: .auto, installed: none) == .parakeet
+                        && Choice.modelToInstall(setting: .auto, installed: ForkDictationInstalledModels(cohere: true)) == nil
+                        && Choice.modelToInstall(setting: .cohere, installed: ForkDictationInstalledModels(parakeet: true))
+                            == .cohere
+                        && Choice.modelToInstall(setting: .parakeetUltra, installed: all) == nil
+                        && Choice.modelToInstall(setting: .apple, installed: none) == nil,
+                     "the model still to install: the one named, or Parakeet while none is there")
+        suite.expect(ForkDictationEngineKind.allCases.allSatisfy { $0.setting.localModel ?? .apple == $0 },
+                     "each engine has its own setting")
+
+        let names = AppLanguage.allCases.map { ForkDictationStrings.strings($0) }
+        suite.expect(names.allSatisfy { text in
+                        ForkDictationModelStrings.option(for: .cohere, text: text).contains("Cohere Nano")
+                            && ForkDictationModelStrings.option(for: .parakeetUltra, text: text).contains("Parakeet Ultra")
+                     },
+                     "every language names the new models in its engine options")
+        suite.expect(Set(AppLanguage.allCases.map { ForkDictationModelStrings.strings($0).modelsTitle }).count
+                        == AppLanguage.allCases.count,
+                     "the models list is translated in every language")
+
+        let specs = [ForkSpeechModelSpec.parakeetV3, .parakeetUltra, .cohereNano]
+        suite.expect(ForkSpeechModelSpec.parakeetUltra.totalBytes == 632_162_964
+                        && ForkSpeechModelSpec.cohereNano.totalBytes == 529_794_507
+                        && ForkSpeechModelSpec.parakeetV3.totalBytes == ForkParakeetManifest.totalBytes(of: ForkParakeetManifest.files),
+                     "each model downloads its exact size")
+        suite.expect(Set(specs.map(\.folderName)).count == 3
+                        && specs.allSatisfy { $0.revision.count == 40 }
+                        && specs.allSatisfy { spec in spec.files.allSatisfy { $0.sha256.count == 64 && $0.size > 0 } },
+                     "three folders, each pinned to one revision and checked file by file")
+        suite.expect(ForkSpeechModelSpec.cohereNano.files.first.flatMap(ForkSpeechModelSpec.cohereNano.downloadURL)?
+                        .absoluteString.hasPrefix("https://huggingface.co/FluidInference/cohere-transcribe-2.0-nano-coreml/resolve/e662d2c9") == true,
+                     "Cohere downloads from its pinned revision")
+    }
+
     private static func presentation(_ suite: TestSuite) {
         suite.expect(ForkDictationPresentation.excerpt("  Bonjour\n\nà   tous  ") == "Bonjour à tous",
                      "the excerpt is one line")
@@ -166,6 +231,17 @@ enum ForkDictationShortcutTests {
                         && ForkDictationPresentation.keptInClipboard.holdDuration == 4
                         && ForkDictationPresentation.transcribing.holdDuration == nil,
                      "each state stays the time the plan gives it")
+        let auto = ForkDictationFeedbackSetting.auto
+        suite.expect(auto.usesIsland(islandAvailable: true, islandDisplay: 1, workDisplay: 1)
+                        && !auto.usesIsland(islandAvailable: true, islandDisplay: 1, workDisplay: 2),
+                     "automatic: the island on the display worked on, else the bubble there")
+        suite.expect(auto.usesIsland(islandAvailable: true, islandDisplay: nil, workDisplay: 2)
+                        && !auto.usesIsland(islandAvailable: false, islandDisplay: 1, workDisplay: 1),
+                     "automatic: an unknown display keeps the island, an unavailable one never")
+        suite.expect(ForkDictationFeedbackSetting.island.usesIsland(islandAvailable: true, islandDisplay: 1, workDisplay: 2)
+                        && !ForkDictationFeedbackSetting.bubble.usesIsland(islandAvailable: true, islandDisplay: 1,
+                                                                           workDisplay: 1),
+                     "a surface chosen by hand is kept")
 
         var wave = ForkDictationWaveform()
         let quiet = wave.samples(at: 0)

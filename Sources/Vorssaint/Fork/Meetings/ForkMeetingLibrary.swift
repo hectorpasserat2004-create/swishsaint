@@ -57,9 +57,16 @@ struct ForkMeetingLibraryEntry: Equatable {
         case folderCreated
     }
 
-    /// The folder's name: unique in the meetings folder, so it is what the
-    /// list selects. A rename changes it; `identity` stays.
+    /// The folder's name under the meetings folder ("<meeting>", or
+    /// "acme.com/<meeting>" once filed in its company's folder,
+    /// `ForkMeetingCompanyFolder`): unique, so it is what the list selects. A
+    /// rename changes it; `identity` stays.
     private(set) var folderName: String
+
+    /// The folder's own name, which its media are named after.
+    var leafName: String { ForkMeetingCompanyFolder.leaf(of: folderName) }
+    /// The company folder it is filed in, `nil` at the root.
+    var companyFolder: String? { ForkMeetingCompanyFolder.company(of: folderName) }
     let id: UUID?
     let status: Status
     /// The title written in `meeting.json`; for a sidecar that cannot be
@@ -112,6 +119,12 @@ struct ForkMeetingLibraryEntry: Equatable {
     /// rename keeps it, a copy (the Finder's Duplicate, same `meeting.json`
     /// and same id) has its own.
     let folderFile: UInt64?
+    // MARK: Finish D
+    /// How long the file opens on sound only: the minutes kept in memory
+    /// before the click (`GapKind.lookback`); `nil` for none. Without
+    /// picture (`isAudioOnly`) the whole file is sound: these are the
+    /// minutes from before the click (`ForkMeetingLookbackText.opening`).
+    private(set) var soundOnlySeconds: Double?
 
     /// `nil` for a folder without `meeting.json`: what tells a meeting
     /// folder from any other folder in the same place is its sidecar.
@@ -144,12 +157,13 @@ struct ForkMeetingLibraryEntry: Equatable {
         audio = audioOnly ? nil : contents.audio
         transcript = contents.transcript
         subtitles = contents.subtitles
-        let stamped = ForkMeetingLibrary.stampDate(folderName, calendar: calendar)
+        let leaf = ForkMeetingCompanyFolder.leaf(of: folderName)
+        let stamped = ForkMeetingLibrary.stampDate(leaf, calendar: calendar)
         switch sidecar {
         case .failure:
             id = nil
             status = .unreadable
-            title = ForkMeetingLibrary.folderTitle(folderName)
+            title = ForkMeetingLibrary.folderTitle(leaf)
             startedAt = nil
             endedAt = nil
             seconds = videoSeconds
@@ -177,6 +191,7 @@ struct ForkMeetingLibraryEntry: Equatable {
             transcriptRecord = ForkMeetingTranscriptRecord(json: meeting.transcript)
             markers = ForkMeetingMarkers.times(meeting.markers)
             summaryRecord = ForkMeetingSummaryRecord(json: meeting.summary)
+            soundOnlySeconds = meeting.gaps?.first { $0.kind == .lookback }?.seconds.flatMap { $0 > 0 ? $0 : nil }
         }
         if let startedAt {
             date = startedAt

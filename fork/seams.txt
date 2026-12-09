@@ -6,12 +6,13 @@
 # fork/check-seams.sh refuse toute modification d'un fichier officiel qui n'est pas listée ici.
 #
 bootstrap      Sources/Vorssaint/App/AppDelegate.swift                        # démarre le code du fork au lancement
+no-support-popup Sources/Vorssaint/App/AppDelegate.swift                      # jamais la fenêtre « Me soutenir / Buy Me a Coffee » après une mise à jour (showSupportUpdateIntro n’est pas extrait par les tests officiels)
 update         Sources/Vorssaint/Services/Update/UpdateService.swift          # coupe l'updater officiel, branche celui du fork
 backup         Sources/Vorssaint/Services/SettingsBackup.swift                # les réglages du fork partent dans la sauvegarde et en reviennent
 feedback       Sources/Vorssaint/Services/Feedback/FeedbackService.swift      # n'envoie pas nos rapports de bug au dev officiel
 settings       Sources/Vorssaint/UI/Settings/FeatureVisibilitySupport.swift   # pages du fork : déclare « Extras » et les pages des features (.fork(id))
 settings2      Sources/Vorssaint/UI/Settings/SettingsView.swift               # pages du fork : affiche « Extras » et chaque page de feature
-settings3      Sources/Vorssaint/UI/Settings/SettingsDirectory.swift          # page « Extras » : sa ligne dans la barre latérale et la recherche
+settings3      Sources/Vorssaint/UI/Settings/SettingsDirectory.swift          # page « Extras » : sa ligne dans la barre latérale et la recherche ; crochet SettingsDirectoryItem.forkSections posé par ForkBootstrap (searchItems est extrait par les tests officiels)
 settings4      Sources/Vorssaint/UI/Settings/SettingsDirectory.swift          # pages des features du fork : leur ligne dans la barre latérale et la recherche
 window-layout  Sources/Vorssaint/Services/WindowLayout/WindowLayoutService.swift  # gestes du trackpad : suivent chaque synchro et chaque arrêt de Disposition des fenêtres
 dictation-history  Sources/Vorssaint/Services/Clipboard/ClipboardHistoryService.swift  # dictée : chaque transcription entre dans l'historique du presse-papiers, avec l'app comme source (promote est privé)
@@ -19,12 +20,13 @@ notch-dictations   Sources/Vorssaint/UI/Notch/NotchView.swift                  #
 notch-dictation    Sources/Vorssaint/Services/Notch/NotchSupport.swift         # dictée : bouton « Dictées » des contrôles de l'île (cas et disponibilité injectée) — ne nomme aucun type du fork (TEST_SOURCES)
 notch-dictation2   Sources/Vorssaint/Services/Notch/NotchSupport.swift         # dictée : bouton « Dictées » (symbole, réglage requis, disponibilité) — ne nomme aucun type du fork (TEST_SOURCES)
 notch-dictation3   Sources/Vorssaint/UI/Notch/NotchControlsView.swift          # dictée : tuile et titre du bouton « Dictées » dans les contrôles de l'île
-notch-dictation4   Sources/Vorssaint/Services/Notch/NotchService.swift         # dictée : bouton rapide « Dictées » ; clic sur la notice d'une dictée → onglet Dictées
+notch-dictation4   Sources/Vorssaint/Services/Notch/NotchService.swift         # dictée : bouton rapide « Dictées » (le clic sur sa notice passe par notch-notice-activate)
+notch-notice-activate Sources/Vorssaint/Services/Notch/NotchService.swift      # clic sur une notice du fork (dictée, réunion, sauvegarde, regard) : crochet NotchNotice.forkActivate posé par ForkBootstrap (activateNotice est extrait par les tests officiels)
 notch-dictation5   Sources/Vorssaint/UI/Settings/NotchSettings.swift           # dictée : raison et lien du bouton « Dictées » tant que la Dictée est coupée (sinon la règle officielle de la page Presse-papiers)
 notch-dictation6   Sources/Vorssaint/Services/Clipboard/ClipboardHistoryService.swift  # dictée : raccourci et menu de l'historique du presse-papiers sur l'onglet Dictées → reviennent à l'onglet Presse-papiers (showClipboard est extrait par les tests officiels)
 notch-dictation7   Sources/Vorssaint/Services/Notch/NotchService.swift         # dictée : Explorer et les boutons qui choisissent la page Presse-papiers montrent son onglet Presse-papiers (après le guard de select)
 notch-meeting      Sources/Vorssaint/Services/Notch/NotchSupport.swift         # réunions : activité « Réunion » de l'île fermée (cas et titre injecté) — ne nomme aucun type du fork (TEST_SOURCES)
-notch-meeting2     Sources/Vorssaint/Services/Notch/NotchSupport.swift         # réunions : titre et page (Contrôles, où est sa tuile) de l'activité « Réunion » — ne nomme aucun type du fork (TEST_SOURCES)
+notch-meeting2     Sources/Vorssaint/Services/Notch/NotchSupport.swift         # réunions : titre et page (la section Réunions) de l'activité « Réunion » — ne nomme aucun type du fork (TEST_SOURCES)
 notch-meeting3     Sources/Vorssaint/Services/Notch/NotchService.swift         # réunions : l'enregistrement en tête des activités de l'île fermée, ses ailes et sa capsule
 notch-meeting4     Sources/Vorssaint/UI/Notch/NotchView.swift                  # réunions : bande « Réunion » de l'île fermée (ailes et capsule)
 notch-meeting5     Sources/Vorssaint/UI/Notch/NotchMirrorView.swift            # réunions : la même bande sur les autres écrans (copies de l'île)
@@ -36,3 +38,84 @@ notch-meeting-tile3  Sources/Vorssaint/UI/Notch/NotchControlsView.swift        #
 notch-meeting-tile4  Sources/Vorssaint/Services/Notch/NotchService.swift       # réunions : bouton rapide « Réunion » (démarre ou arrête)
 notch-meeting-tile5  Sources/Vorssaint/UI/Settings/NotchSettings.swift         # réunions : raison et lien du bouton « Réunion » tant que Réunions est coupé
 command-bar-meeting  Sources/Vorssaint/Services/CommandBar/CommandBarCatalog.swift  # réunions : lignes de la Command Bar (enregistrer/arrêter, pause, marquer, ouvrir les réunions), construites avec les actions de l’app
+notch-meetings     Sources/Vorssaint/Services/Notch/NotchSupport.swift         # réunions : section « Réunions » de l'île (cas et crochets injectés : titre, résumé, disponibilité) — ne nomme aucun type du fork (TEST_SOURCES)
+notch-meetings2    Sources/Vorssaint/Services/Notch/NotchSupport.swift         # réunions : symbole, raccourci ⌥⌘E et disponibilité de la section — ne nomme aucun type du fork (TEST_SOURCES)
+notch-meetings3    Sources/Vorssaint/Services/Notch/NotchSupport.swift         # réunions : la page prend toute la hauteur choisie, comme les listes (switch exhaustif)
+notch-meetings4    Sources/Vorssaint/Core/NotchEditorStrings.swift             # réunions : la ligne de la section dans l'onglet Contenu, par le crochet (TEST_SOURCES)
+notch-meetings5    Sources/Vorssaint/UI/Notch/NotchView.swift                  # réunions : la page de la section, et son titre par le crochet (title est extrait par generate_sources.py)
+notch-meetings6    Sources/Vorssaint/UI/Settings/NotchContentEditor.swift      # réunions : l'aperçu de la page et sa couleur dans l'onglet Contenu
+notch-meetings7    Sources/Vorssaint/UI/Settings/NotchSettings.swift           # réunions : options de la section (Contenu), pas d'AppFeature, et lien vers Extras tant que Réunions est coupé
+notch-meetings8    Sources/Vorssaint/UI/Settings/NotchSettings.swift           # réunions : carte « Réunions » de l'onglet Activité (la réunion dans l'île fermée)
+notch-calendar-crm   Sources/Vorssaint/Services/Notch/NotchCalendarService.swift  # calendrier de l'île : chaque lecture reçoit les RDV du CRM (fusionnés, sans doublon) ; le compte à rebours et la tuile les voient aussi
+notch-calendar-crm2  Sources/Vorssaint/UI/Notch/NotchCalendarView.swift          # calendrier de l'île : la carte d'un RDV avec visio ou du CRM (Rejoindre, Copier le lien, menu) — hors de NotchCalendarEventRow, extrait par generate_sources.py
+notch-calendar-crm3  Sources/Vorssaint/UI/Settings/NotchSettings.swift          # calendrier de l'île : réglage « Afficher les RDV du CRM » dans Contenu › Calendrier (seulement avec un CRM importé)
+#
+# Sauvegarde du Mac (Fork/MacBackup/README.md). La page de réglages passe par settings4, le démarrage par bootstrap.
+# L'agent sans interface (main.swift, hors TEST_SOURCES) :
+macbackup-agent    Sources/Vorssaint/main.swift                                # sauvegarde du Mac : le mode sans interface --fork-backup-agent (l'agent lancé par launchd), après --uninstall
+# L'île (crochets injectés, Fork/Notch/README.md) et la Command Bar :
+notch-macbackups     Sources/Vorssaint/Services/Notch/NotchSupport.swift        # sauvegarde : section « Sauvegarde » de l'île (cas et crochets injectés : titre, résumé, disponibilité, hauteur) — ne nomme aucun type du fork (TEST_SOURCES)
+notch-macbackups2    Sources/Vorssaint/Services/Notch/NotchSupport.swift        # sauvegarde : symbole, raccourci ⌥⌘K et disponibilité de la section — ne nomme aucun type du fork (TEST_SOURCES)
+notch-macbackups3    Sources/Vorssaint/Services/Notch/NotchSupport.swift        # sauvegarde : hauteur de la page, compacte 180 pt ou spacieuse 264 pt, par le crochet (switch exhaustif)
+notch-macbackups4    Sources/Vorssaint/Core/NotchEditorStrings.swift            # sauvegarde : la ligne de la section dans l'onglet Contenu, par le crochet (TEST_SOURCES)
+notch-macbackups5    Sources/Vorssaint/UI/Notch/NotchView.swift                 # sauvegarde : la page de la section, et son titre par le crochet (title est extrait par generate_sources.py)
+notch-macbackups6    Sources/Vorssaint/UI/Settings/NotchContentEditor.swift     # sauvegarde : l'aperçu de la page et sa couleur (sarcelle) dans l'onglet Contenu
+notch-macbackups7    Sources/Vorssaint/UI/Settings/NotchSettings.swift          # sauvegarde : options de la section (Contenu), pas d'AppFeature, et lien vers sa page tant que la feature est coupée
+notch-macbackups8    Sources/Vorssaint/UI/Settings/NotchSettings.swift          # sauvegarde : carte « Sauvegarde du Mac » de l'onglet Activité (île fermée, aile droite, notices de fin)
+notch-macbackup      Sources/Vorssaint/Services/Notch/NotchSupport.swift        # sauvegarde : activité « Sauvegarde » de l'île fermée (cas et crochets : titre, ordre, aile) — ne nomme aucun type du fork (TEST_SOURCES)
+notch-macbackup2     Sources/Vorssaint/Services/Notch/NotchSupport.swift        # sauvegarde : titre et page (la section) de l'activité — ne nomme aucun type du fork (TEST_SOURCES)
+notch-macbackup3     Sources/Vorssaint/Services/Notch/NotchService.swift        # sauvegarde : sa place parmi les activités (après les téléchargements, par le crochet : compactActivities est extrait) et ses ailes
+notch-macbackup8     Sources/Vorssaint/Services/Notch/NotchService.swift        # sauvegarde : la taille de sa capsule (switch exhaustif)
+notch-macbackup4     Sources/Vorssaint/UI/Notch/NotchView.swift                 # sauvegarde : bande « Sauvegarde » de l'île fermée (ailes et capsule)
+notch-macbackup5     Sources/Vorssaint/UI/Notch/NotchMirrorView.swift           # sauvegarde : la même bande sur les autres écrans (copies de l'île)
+notch-macbackup6     Sources/Vorssaint/UI/Notch/NotchTimerStrip.swift           # sauvegarde : l'activité n'est jamais compagne d'une autre (switch exhaustifs)
+notch-macbackup7     Sources/Vorssaint/UI/Notch/NotchCapsuleViews.swift         # sauvegarde : idem pour la capsule (switch exhaustif)
+notch-macbackup-tile   Sources/Vorssaint/Services/Notch/NotchSupport.swift      # sauvegarde : bouton « Sauvegarde » des contrôles de l'île (cas et disponibilité injectée) — ne nomme aucun type du fork (TEST_SOURCES)
+notch-macbackup-tile2  Sources/Vorssaint/Services/Notch/NotchSupport.swift      # sauvegarde : symbole, réglage requis (la section) et disponibilité du bouton — ne nomme aucun type du fork (TEST_SOURCES)
+notch-macbackup-tile3  Sources/Vorssaint/UI/Notch/NotchControlsView.swift       # sauvegarde : tuile et titre du bouton « Sauvegarde » dans les contrôles de l'île
+notch-macbackup-tile4  Sources/Vorssaint/Services/Notch/NotchService.swift      # sauvegarde : bouton rapide « Sauvegarde » → ouvre la section (jamais une sauvegarde, décision du 22/10)
+notch-macbackup-tile5  Sources/Vorssaint/UI/Settings/NotchSettings.swift        # sauvegarde : raison et lien du bouton tant que la Sauvegarde du Mac est coupée
+notch-macbackup-event  Sources/Vorssaint/Services/Notch/NotchSupport.swift      # sauvegarde : NotchEvent.backup (cas et crochet : clé, routage) — ne nomme aucun type du fork (TEST_SOURCES)
+notch-macbackup-event2 Sources/Vorssaint/Services/Notch/NotchSupport.swift      # sauvegarde : clé, priorité 1 et durée 6 s de NotchEvent.backup (switch exhaustifs)
+notch-macbackup-event3 Sources/Vorssaint/Services/Notch/NotchSupport.swift      # sauvegarde : routage de NotchEvent.backup par le crochet (switch exhaustif) — ne nomme aucun type du fork (TEST_SOURCES)
+command-bar-macbackup  Sources/Vorssaint/Services/CommandBar/CommandBarCatalog.swift  # sauvegarde : lignes de la Command Bar (sauvegarder, pause, reprendre, état, restaurer, vérifier, fenêtre, kit)
+
+
+# Focus au regard (Fork/Glance/README.md). La page de réglages passe par settings4, le démarrage par bootstrap.
+glance-mru         Sources/Vorssaint/Services/Switcher/WindowUseTracker.swift  # focus au regard : le traqueur de fenêtres récentes tourne aussi quand Focus au regard est activé (forkDemand posé par ForkGlanceWindowIndex.start, décision D4 du 23/10)
+notch-glance         Sources/Vorssaint/Services/Notch/NotchSupport.swift        # focus au regard : section « Regard » de l'île (cas et crochets injectés : titre, résumé, disponibilité, hauteur) — ne nomme aucun type du fork (TEST_SOURCES)
+notch-glance2        Sources/Vorssaint/Services/Notch/NotchSupport.swift        # focus au regard : symbole eyes, raccourci ⌥⌘L et disponibilité de la section — ne nomme aucun type du fork (TEST_SOURCES)
+notch-glance3        Sources/Vorssaint/Services/Notch/NotchSupport.swift        # focus au regard : hauteur de la page, compacte 180 pt ou spacieuse 264 pt, par le crochet (switch exhaustif)
+notch-glance4        Sources/Vorssaint/Core/NotchEditorStrings.swift            # focus au regard : la ligne de la section dans l'onglet Contenu, par le crochet (TEST_SOURCES)
+notch-glance5        Sources/Vorssaint/UI/Notch/NotchView.swift                 # focus au regard : la page de la section, et son titre par le crochet (title est extrait par generate_sources.py)
+notch-glance6        Sources/Vorssaint/UI/Settings/NotchContentEditor.swift     # focus au regard : l'aperçu de la page et sa couleur (indigo) dans l'onglet Contenu
+notch-glance7        Sources/Vorssaint/UI/Settings/NotchSettings.swift          # focus au regard : options de la section (Contenu), pas d'AppFeature, et lien vers sa page tant que la feature est coupée
+notch-glance8        Sources/Vorssaint/UI/Settings/NotchSettings.swift          # focus au regard : carte « Focus au regard » de l'onglet Activité (île fermée, notices)
+notch-glance-activity   Sources/Vorssaint/Services/Notch/NotchSupport.swift     # focus au regard : activité « Regard » de l'île fermée (cas et crochets : titre, ordre, aile) — ne nomme aucun type du fork (TEST_SOURCES)
+notch-glance-activity2  Sources/Vorssaint/Services/Notch/NotchSupport.swift     # focus au regard : titre et page (la section) de l'activité — ne nomme aucun type du fork (TEST_SOURCES)
+notch-glance-activity3  Sources/Vorssaint/Services/Notch/NotchService.swift     # focus au regard : sa place parmi les activités (avant Rester éveillé, par le crochet : compactActivities est extrait) et ses ailes
+notch-glance-activity8  Sources/Vorssaint/Services/Notch/NotchService.swift     # focus au regard : la taille de sa capsule (switch exhaustif)
+notch-glance-activity4  Sources/Vorssaint/UI/Notch/NotchView.swift              # focus au regard : bande « Regard » de l'île fermée (ailes et capsule)
+notch-glance-activity5  Sources/Vorssaint/UI/Notch/NotchMirrorView.swift        # focus au regard : la même bande sur les autres écrans (copies de l'île)
+notch-glance-activity6  Sources/Vorssaint/UI/Notch/NotchTimerStrip.swift        # focus au regard : l'activité n'est jamais compagne d'une autre (switch exhaustifs)
+notch-glance-activity7  Sources/Vorssaint/UI/Notch/NotchCapsuleViews.swift      # focus au regard : idem pour la capsule (switch exhaustif)
+notch-glance-tile    Sources/Vorssaint/Services/Notch/NotchSupport.swift        # focus au regard : bouton « Regard » des contrôles de l'île (cas et disponibilité injectée) — ne nomme aucun type du fork (TEST_SOURCES)
+notch-glance-tile2   Sources/Vorssaint/Services/Notch/NotchSupport.swift        # focus au regard : symbole, réglage requis (la section) et disponibilité du bouton — ne nomme aucun type du fork (TEST_SOURCES)
+notch-glance-tile3   Sources/Vorssaint/UI/Notch/NotchControlsView.swift         # focus au regard : tuile et titre du bouton « Regard » dans les contrôles de l'île
+notch-glance-tile4   Sources/Vorssaint/Services/Notch/NotchService.swift        # focus au regard : bouton rapide « Regard » → pause jusqu'à reprise ↔ reprendre (ou la section, ou le calibrage)
+notch-glance-tile5   Sources/Vorssaint/UI/Settings/NotchSettings.swift          # focus au regard : raison et lien du bouton tant que Focus au regard est coupé
+notch-glance-event   Sources/Vorssaint/Services/Notch/NotchSupport.swift        # focus au regard : NotchEvent.glance (cas et crochet : clé, routage) — ne nomme aucun type du fork (TEST_SOURCES)
+notch-glance-event2  Sources/Vorssaint/Services/Notch/NotchSupport.swift        # focus au regard : clé, priorité 1 et durée 4 s de NotchEvent.glance (switch exhaustifs)
+notch-glance-event3  Sources/Vorssaint/Services/Notch/NotchSupport.swift        # focus au regard : routage de NotchEvent.glance par le crochet (switch exhaustif) — ne nomme aucun type du fork (TEST_SOURCES)
+command-bar-glance   Sources/Vorssaint/Services/CommandBar/CommandBarCatalog.swift  # focus au regard : lignes de la Command Bar (pause, reprendre, recentrer, calibrer, modes, réglages)
+command-bar-transcribe  Sources/Vorssaint/Services/CommandBar/CommandBarCatalog.swift  # transcription de fichiers : lignes de la Command Bar (transcrire un fichier, ouvrir la page)
+#
+# Île : la lecture se cache pendant une vidéo en plein écran (Fork/Notch/FullscreenMedia/).
+notch-fullscreen-media   Sources/Vorssaint/Services/Notch/NotchSupport.swift     # île : crochet « la vidéo en plein écran cache la lecture » (ForkIslandFullscreenMedia) — ne nomme aucun type du fork (TEST_SOURCES)
+notch-fullscreen-media2  Sources/Vorssaint/Services/Notch/NotchService.swift     # île : pas d'activité musique tant que la vidéo qui joue est en plein écran (hasMusicActivity est extrait : passe par le crochet)
+notch-fullscreen-media3  Sources/Vorssaint/Services/Notch/NotchService.swift     # île : ni pochette ni barres au repos pendant cette vidéo (idleContent est extrait : passe par le crochet)
+notch-fullscreen-media4  Sources/Vorssaint/Services/Notch/NotchService.swift     # île : pas de notice de morceau pendant cette vidéo
+notch-fullscreen-media5  Sources/Vorssaint/UI/Settings/NotchSettings.swift       # île : le réglage sous « Masquer le contenu en plein écran » (carte Affichage)
+
+# Tests officiels
+tests-settings-search  Tests/SettingsSearchCoverageTests.swift  # le scan « chaque titre des Réglages est trouvable » ne lit que le code officiel : les pages du fork sont indexées par page (ForkSettingsPages), pas réglage par réglage

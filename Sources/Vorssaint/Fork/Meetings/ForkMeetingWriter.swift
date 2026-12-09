@@ -73,16 +73,31 @@ final class ForkMeetingWriter: @unchecked Sendable {
     private let videoInput: AVAssetWriterInput?
     private let audioInputs: [AVAssetWriterInput]
     private let pauseClock: RecorderPauseClock
-    private let targetFormat: AVAudioFormat
+    /// 48 kHz mono Float32, made once: every buffer written carries it.
+    private let targetDescription: CMAudioFormatDescription
+    /// One per track: the memory of a buffer the encoder is done with is
+    /// used again for the next one, a hundred times a second.
+    private let pools = Track.allCases.map { _ in CMMemoryPoolCreate(options: nil) }
 
     // Writer queue only.
     private var started = false
     private var finishing = false
     private var failed = false
     private var timelines = [ForkMeetingTrackTimeline](repeating: ForkMeetingTrackTimeline(), count: Track.allCases.count)
-    private var converters: [AVAudioConverter?] = [nil, nil]
+    /// One per track. Mixed down, not the first channel kept: a stereo call
+    /// can put a voice on one side only. Three channels or more are averaged,
+    /// and a buffer that cannot be read is dropped (`ForkAudioInput`).
+    private let converters = Track.allCases.map { _ in
+        ForkAudioInputConverter(sampleRate: ForkMeetingWriter.sampleRate, downmix: true, category: "writer")
+    }
     /// Host seconds of each track's last real buffer, 0 for none yet.
     private var lastFed: [Double] = [0, 0]
+    /// Each track's first real sound was told (`onFirstSound`).
+    private var heardFirst = [false, false]
+    /// Each track's buffers its input was not ready for, oldest first, and
+    /// how many samples they hold (`writeSamples`).
+    private var held: [[CMSampleBuffer]] = [[], []]
+    private var heldSamples: [Int64] = [0, 0]
     private var lastVideoSample: CMSampleBuffer?
     private var lastVideoTime: CMTime = .invalid
     private var placeholder: CMSampleBuffer?
@@ -163,7 +178,11 @@ final class ForkMeetingWriter: @unchecked Sendable {
         self.videoInput = videoInput
         self.audioInputs = audioInputs
         self.pauseClock = pauseClock
-        targetFormat = format
+        targetDescription = format.formatDescription
+    }
+
+    deinit {
+        pools.forEach(CMMemoryPoolInvalidate)
     }
 
     /// The official clock is not `Sendable`; it is only handed from the
@@ -233,6 +252,10 @@ final class ForkMeetingWriter: @unchecked Sendable {
     /// The recording's zero, in host seconds: the instant the stream is
     /// asked to start. Later sources (a stream rebuilt after a sleep) keep
     /// this origin.
+    ///
+    /// Minutes kept before the click never come here: they are written
+    /// beside this file (`ForkMeetingLookbackHandOver`), and the final pass
+    /// puts them first. Nothing but live samples goes through this queue.
     func beginSession(atHostTime time: Double) {
         queue.sync {
             guard !started, writer.status == .writing, pauseClock.begin(at: time) else { return }
@@ -241,6 +264,13 @@ final class ForkMeetingWriter: @unchecked Sendable {
             startTicker()
         }
     }
+
+    // MARK: Finish D
+
+    /// Writer queue: a track's first real sound, `seconds` into the file
+    /// (silence written before it does not count). Where the kept minutes
+    /// stop for that track, so the click leaves no hole.
+    var onFirstSound: ((Track, Double) -> Void)?
 
     /// A screen frame, timed on the host clock. Nothing without picture.
     func appendVideo(_ sample: CMSampleBuffer) {
@@ -267,13 +297,24 @@ final class ForkMeetingWriter: @unchecked Sendable {
             if placement.silence > 0 {
                 writeSilence(placement.silence, at: placement.start - placement.silence, track: track)
             }
-            let kept = samples.dropFirst(Int(placement.skip))
+            let skip = min(samples.count, Int(placement.skip))
+            let kept = samples.count - skip
             lastFed[track.rawValue] = Self.hostSeconds()
-            // A drift absorbed: the first sample held a little longer.
-            let held = placement.stretch > 0 && !kept.isEmpty
-                ? [Float](repeating: kept[kept.startIndex], count: Int(placement.stretch)) : []
-            writeSamples(held + kept, at: placement.start, track: track)
-            publish(peak: Self.peak(kept), track: track)
+            if !heardFirst[track.rawValue], kept > 0 {
+                heardFirst[track.rawValue] = true
+                onFirstSound?(track, Double(placement.start) / Self.sampleRate)
+            }
+            // A drift absorbed: the first sample held a little longer. Both
+            // go straight into the buffer's memory, no array in between.
+            let held = placement.stretch > 0 && kept > 0 ? Int(placement.stretch) : 0
+            writeSamples(count: held + kept, at: placement.start, track: track) { out in
+                samples.withUnsafeBufferPointer { source in
+                    guard let base = source.baseAddress else { return }
+                    if held > 0 { out.update(repeating: base[skip], count: held) }
+                    (out + held).update(from: base + skip, count: kept)
+                }
+            }
+            publish(peak: Self.peak(samples[skip...]), track: track)
         }
     }
 
@@ -318,6 +359,7 @@ final class ForkMeetingWriter: @unchecked Sendable {
                 let silence = timelines[track.rawValue].pad(to: endSample)
                 if silence > 0 { writeSilence(silence, at: endSample - silence, track: track) }
             }
+            appendAllHeld()
             writer.endSession(atSourceTime: max(endTime, lastVideoTime.isNumeric ? lastVideoTime : .zero))
             lastVideoSample = nil
             placeholder = nil
@@ -394,6 +436,7 @@ final class ForkMeetingWriter: @unchecked Sendable {
 
     private func tick() {
         guard started, !finishing, !failed else { return }
+        appendHeld()
         let host = Self.hostSeconds()
         let now = pauseClock.elapsed(at: host)
         if videoFrameCount == 0 {
@@ -428,20 +471,71 @@ final class ForkMeetingWriter: @unchecked Sendable {
         // one-second buffers.
         while left > 0 {
             let chunk = Int(min(left, Int64(Self.sampleRate)))
-            writeSamples([Float](repeating: 0, count: chunk), at: position, track: track)
+            writeSamples(count: chunk, at: position, track: track) { $0.update(repeating: 0, count: chunk) }
             position += Int64(chunk)
             left -= Int64(chunk)
         }
     }
 
-    private func writeSamples(_ samples: [Float], at start: Int64, track: Track) {
-        guard !failed, !samples.isEmpty else { return }
-        let input = audioInputs[track.rawValue]
-        // A full input drops this buffer; the next one finds the hole and
-        // fills it with silence.
-        guard input.isReadyForMoreMediaData,
-              let buffer = Self.sampleBuffer(samples, start: start, format: targetFormat) else { return }
-        guard input.append(buffer) else { return fail() }
+    /// Sound already placed on its track's timeline. An input that is not
+    /// ready holds it, in order, for the next chance (`appendHeld`): a
+    /// buffer dropped would not leave a hole the next one fills, since the
+    /// timeline counts it written, and the file would close up over it,
+    /// everything after it heard earlier. That happens when one track runs
+    /// ahead of the other: the file interleaves them, and without a picture
+    /// to pace it, a track whose live sound starts first after minutes
+    /// kept before the click waits for the other's (Finish D × sound only).
+    /// Past `heldLimit` (the other track stopped for good), the oldest goes.
+    ///
+    /// `fill` writes the `count` samples into the buffer's own memory, taken
+    /// from the track's pool.
+    private func writeSamples(count: Int, at start: Int64, track: Track,
+                              fill: (UnsafeMutablePointer<Float>) -> Void) {
+        guard !failed, count > 0,
+              let buffer = Self.sampleBuffer(count: count, start: start, description: targetDescription,
+                                             blockAllocator: CMMemoryPoolGetAllocator(pools[track.rawValue]),
+                                             fill: fill) else { return }
+        held[track.rawValue].append(buffer)
+        heldSamples[track.rawValue] += Int64(count)
+        appendHeld()
+        while heldSamples[track.rawValue] > Self.heldLimit, let oldest = held[track.rawValue].first {
+            held[track.rawValue].removeFirst()
+            heldSamples[track.rawValue] -= Int64(CMSampleBufferGetNumSamples(oldest))
+        }
+    }
+
+    /// 4 s of a track: longer than the silence that fills a source gone
+    /// quiet (`silenceDelay`), after which the other track moves on again.
+    private static let heldLimit = Int64(4 * sampleRate)
+
+    /// Writer queue. Appends what each input is ready for, until neither
+    /// takes more: one track's sound appended may let the other's through.
+    private func appendHeld() {
+        var appended = true
+        while appended, !failed {
+            appended = false
+            for track in Track.allCases {
+                let input = audioInputs[track.rawValue]
+                while let first = held[track.rawValue].first, input.isReadyForMoreMediaData {
+                    held[track.rawValue].removeFirst()
+                    heldSamples[track.rawValue] -= Int64(CMSampleBufferGetNumSamples(first))
+                    guard input.append(first) else { return fail() }
+                    appended = true
+                }
+            }
+        }
+    }
+
+    /// Writer queue, before the file closes: what is held goes in, each
+    /// input waited for a little.
+    private func appendAllHeld() {
+        var waited = 0
+        appendHeld()
+        while held.contains(where: { !$0.isEmpty }), !failed, waited < 2_000 {
+            usleep(1_000)
+            waited += 1
+            appendHeld()
+        }
     }
 
     private func fail() {
@@ -461,45 +555,7 @@ final class ForkMeetingWriter: @unchecked Sendable {
     /// format (a device switch) gets a new converter; the same one is kept
     /// otherwise, so the resampler's state carries across buffers.
     private func convert(_ sample: CMSampleBuffer, track: Track) -> [Float]? {
-        guard let description = CMSampleBufferGetFormatDescription(sample),
-              let stream = CMAudioFormatDescriptionGetStreamBasicDescription(description)?.pointee,
-              stream.mFormatID == kAudioFormatLinearPCM, stream.mSampleRate > 0 else { return nil }
-        let format = AVAudioFormat(cmAudioFormatDescription: description)
-        let frames = CMSampleBufferGetNumSamples(sample)
-        guard frames > 0, let count = AVAudioFrameCount(exactly: frames),
-              let source = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: count) else { return nil }
-        source.frameLength = count
-        guard CMSampleBufferCopyPCMDataIntoAudioBufferList(sample, at: 0, frameCount: Int32(frames),
-                                                           into: source.mutableAudioBufferList) == noErr
-        else { return nil }
-        if format == targetFormat, let channel = source.floatChannelData?[0] {
-            return Array(UnsafeBufferPointer(start: channel, count: Int(source.frameLength)))
-        }
-        if converters[track.rawValue]?.inputFormat != format {
-            let converter = AVAudioConverter(from: format, to: targetFormat)
-            // Mixed down, not the first channel kept: a stereo call can put a
-            // voice on one side only.
-            converter?.downmix = true
-            converters[track.rawValue] = converter
-        }
-        guard let converter = converters[track.rawValue] else { return nil }
-        let capacity = AVAudioFrameCount(Double(count) * Self.sampleRate / format.sampleRate) + 64
-        guard let target = AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: capacity) else { return nil }
-        let handedOver = Latch()
-        var error: NSError?
-        let status = converter.convert(to: target, error: &error) { _, inputStatus in
-            guard handedOver.close() else {
-                inputStatus.pointee = .noDataNow
-                return nil
-            }
-            inputStatus.pointee = .haveData
-            return source
-        }
-        guard status != .error, error == nil, let channel = target.floatChannelData?[0] else {
-            converters[track.rawValue] = nil
-            return nil
-        }
-        return Array(UnsafeBufferPointer(start: channel, count: Int(target.frameLength)))
+        converters[track.rawValue]?.convert(sample)
     }
 
     private func publish(peak: Float, track: Track) {
@@ -513,31 +569,47 @@ final class ForkMeetingWriter: @unchecked Sendable {
         return peak
     }
 
-    /// Mono Float32 samples as a buffer stamped at sample `start`.
-    private static func sampleBuffer(_ samples: [Float], start: Int64, format: AVAudioFormat) -> CMSampleBuffer? {
-        guard let count = AVAudioFrameCount(exactly: samples.count),
-              let pcm = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: count),
-              let channel = pcm.floatChannelData?[0] else { return nil }
-        pcm.frameLength = count
-        samples.withUnsafeBufferPointer { source in
-            guard let base = source.baseAddress else { return }
-            channel.update(from: base, count: samples.count)
+    /// Mono Float32 samples of `format` as a buffer at file sample `start`.
+    static func sampleBuffer(_ samples: [Float], start: Int64, format: AVAudioFormat) -> CMSampleBuffer? {
+        sampleBuffer(count: samples.count, start: start, description: format.formatDescription,
+                     blockAllocator: kCFAllocatorDefault) { out in
+            samples.withUnsafeBufferPointer { source in
+                guard let base = source.baseAddress else { return }
+                out.update(from: base, count: samples.count)
+            }
         }
+    }
+
+    /// `count` mono Float32 samples at file sample `start`, one sample a
+    /// tick of 1/48 000 s, in a block of memory from `blockAllocator` that
+    /// `fill` writes once: nothing is copied after it.
+    static func sampleBuffer(count: Int, start: Int64, description: CMAudioFormatDescription,
+                             blockAllocator: CFAllocator?,
+                             fill: (UnsafeMutablePointer<Float>) -> Void) -> CMSampleBuffer? {
+        guard count > 0 else { return nil }
+        let bytes = count * MemoryLayout<Float>.size
+        var block: CMBlockBuffer?
+        guard CMBlockBufferCreateWithMemoryBlock(allocator: kCFAllocatorDefault, memoryBlock: nil, blockLength: bytes,
+                                                 blockAllocator: blockAllocator, customBlockSource: nil,
+                                                 offsetToData: 0, dataLength: bytes,
+                                                 flags: kCMBlockBufferAssureMemoryNowFlag,
+                                                 blockBufferOut: &block) == kCMBlockBufferNoErr,
+              let block else { return nil }
+        var data: UnsafeMutablePointer<CChar>?
+        guard CMBlockBufferGetDataPointer(block, atOffset: 0, lengthAtOffsetOut: nil, totalLengthOut: nil,
+                                          dataPointerOut: &data) == kCMBlockBufferNoErr,
+              let data else { return nil }
+        UnsafeMutableRawPointer(data).withMemoryRebound(to: Float.self, capacity: count) { fill($0) }
         let timescale = CMTimeScale(sampleRate)
         var timing = CMSampleTimingInfo(duration: CMTime(value: 1, timescale: timescale),
                                         presentationTimeStamp: CMTime(value: start, timescale: timescale),
                                         decodeTimeStamp: .invalid)
         var buffer: CMSampleBuffer?
-        guard CMSampleBufferCreate(allocator: kCFAllocatorDefault, dataBuffer: nil, dataReady: false,
-                                   makeDataReadyCallback: nil, refcon: nil,
-                                   formatDescription: format.formatDescription,
-                                   sampleCount: samples.count, sampleTimingEntryCount: 1,
-                                   sampleTimingArray: &timing, sampleSizeEntryCount: 0, sampleSizeArray: nil,
-                                   sampleBufferOut: &buffer) == noErr,
-              let buffer,
-              CMSampleBufferSetDataBufferFromAudioBufferList(buffer, blockBufferAllocator: kCFAllocatorDefault,
-                                                             blockBufferMemoryAllocator: kCFAllocatorDefault,
-                                                             flags: 0, bufferList: pcm.audioBufferList) == noErr
+        guard CMSampleBufferCreateReady(allocator: kCFAllocatorDefault, dataBuffer: block,
+                                        formatDescription: description, sampleCount: count,
+                                        sampleTimingEntryCount: 1, sampleTimingArray: &timing,
+                                        sampleSizeEntryCount: 0, sampleSizeArray: nil,
+                                        sampleBufferOut: &buffer) == noErr
         else { return nil }
         return buffer
     }
@@ -576,12 +648,4 @@ final class ForkMeetingWriter: @unchecked Sendable {
         CMClockGetTime(CMClockGetHostTimeClock()).seconds
     }
 
-    /// Single use: the first `close` returns true, the next ones false.
-    private final class Latch: @unchecked Sendable {
-        private var isOpen = true
-        func close() -> Bool {
-            defer { isOpen = false }
-            return isOpen
-        }
-    }
 }

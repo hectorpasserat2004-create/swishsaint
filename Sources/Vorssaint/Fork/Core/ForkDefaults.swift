@@ -51,6 +51,7 @@ enum ForkDefaultsKey {
     static let dictationFeedback = "fork.dictation.feedback"
     /// Hands-free ends after a minute without a voice.
     static let dictationStopsOnSilence = "fork.dictation.stopsOnSilence"
+    static let dictationMaxMinutes = "fork.dictation.maxMinutes"
     /// Minutes before an unused Parakeet model leaves memory.
     static let dictationUnloadMinutes = "fork.dictation.unloadMinutes"
     /// Dictations are kept with their audio (a week) in the dictation
@@ -126,6 +127,18 @@ enum ForkDefaultsKey {
     /// Intelligence (`ForkMeetingSummarizer`), when it can run here. Off by
     /// default (Finish E).
     static let meetingsSummarize = "fork.meetings.summarize"
+    // MARK: Finish D
+    /// The offer comes back when others start talking in a detected call
+    /// left unanswered (`ForkMeetingNudgePlan`). On by default.
+    static let meetingsNudge = "fork.meetings.nudge"
+    /// During a detected call, the last 5 minutes of sound are kept in
+    /// memory and open the recording if one starts. Off by default.
+    static let meetingsLookback = "fork.meetings.lookback"
+    // MARK: Island appointments
+    /// The CRM's upcoming appointments join the island's calendar, with
+    /// their video link (`ForkCalendarAppointments`); only with a CRM
+    /// imported. On by default.
+    static let meetingsIslandAppointments = "fork.meetings.islandAppointments"
     /// The meetings folder's path; empty: a folder in Movies, named in the
     /// person's language and saved here at the first recording. Machine
     /// state, like the official recorder's folder: kept out of the backup.
@@ -160,6 +173,16 @@ enum ForkDefaultsKey {
     /// Whether Parakeet was already offered on this Mac at a launch with
     /// dictation on. Machine state: kept out of the settings backup.
     static let dictationParakeetOffered = "fork.dictation.parakeetOffered"
+    /// The closed island leaves out what plays while its video fills the
+    /// screen (`ForkIslandFullscreenMedia`).
+    static let islandHidesFullscreenMedia = "fork.island.hidesFullscreenMedia"
+    // Mac Backup (`fork.macbackup.*`): its keys, the registered ones and its
+    // machine state (repository, sources, profile, engine version, kit
+    // dates…) are declared in `Fork/MacBackup/Core/ForkMacBackupDefaults.swift`.
+    // Glance Focus (`fork.glance.*`): its keys, the registered ones and its
+    // machine state are declared in `Fork/Glance/Pure/ForkGlanceDefaults.swift`.
+    // File Transcription (`fork.transcribe.*`): in
+    // `Fork/Transcribe/Pure/ForkTranscribeDefaults.swift`.
 }
 
 enum ForkDefaults {
@@ -193,6 +216,7 @@ enum ForkDefaults {
         ForkDefaultsKey.dictationAddsToHistory: true,
         ForkDefaultsKey.dictationFeedback: "auto",
         ForkDefaultsKey.dictationStopsOnSilence: true,
+        ForkDefaultsKey.dictationMaxMinutes: ForkDictationSupport.defaultDurationMinutes,
         ForkDefaultsKey.dictationUnloadMinutes: 5,
         ForkDefaultsKey.dictationKeepsHistory: true,
         ForkDefaultsKey.meetingsEnabled: false,
@@ -220,7 +244,13 @@ enum ForkDefaults {
         ForkDefaultsKey.meetingsPauseShortcut: "",
         ForkDefaultsKey.meetingsMarkerShortcut: "",
         ForkDefaultsKey.meetingsSummarize: false,
-    ]
+        ForkDefaultsKey.meetingsNudge: true,
+        ForkDefaultsKey.meetingsLookback: false,
+        ForkDefaultsKey.meetingsIslandAppointments: true,
+        ForkDefaultsKey.islandHidesFullscreenMedia: true,
+    ].merging(ForkMacBackupDefaults.registered) { fork, _ in fork }
+        .merging(ForkGlanceDefaults.registered) { fork, _ in fork }
+        .merging(ForkTranscribeDefaults.registered) { fork, _ in fork }
 
     /// Where each setting lived in the test builds made before the fork
     /// ("Vorssaint (Developer)"): a backup exported from one of them still

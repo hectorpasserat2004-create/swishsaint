@@ -22,6 +22,7 @@ Les règles de `CONTRIBUTING.md` et de `docs/AI-CONTRIBUTIONS.md` (celles de l'o
 | Interrupteur on/off | Catalogue `ForkFeature` du fork (page « Extras » des Réglages). **Jamais** de nouveau cas dans `AppFeature` : il faudrait modifier une quinzaine de fichiers officiels. |
 | Tests | `Tests/Fork/` |
 | Scripts et CI du fork | `fork/`, `.github/workflows/fork-*.yml` |
+| Intégration visuelle à la Dynamic Island (section, activité, tuile, notice, réglages) | Toute intégration visuelle à l'île suit `Sources/Vorssaint/Fork/Notch/README.md`. |
 
 Si `ForkDefaults`, `ForkFeature` ou la page « Extras » n'existent pas encore, crée-les dans `Sources/Vorssaint/Fork/Core/`.
 
@@ -37,6 +38,10 @@ Si `ForkDefaults`, `ForkFeature` ou la page « Extras » n'existent pas encore, 
    sans le code du fork), sauf si elle ne nomme aucun type du fork : sinon les tests officiels ne compilent plus
    et le CI officiel, contrôle obligatoire, passe au rouge. Exemple : la couture `backup` est dans
    `Services/SettingsBackup.swift`, pas dans `Core/SettingsBackupSupport.swift`.
+7. `Tests/generate_sources.py` extrait aussi `CommandBarCatalog.build` et `SettingsDirectory.sections`.
+   Les commandes du fork passent par `builtInEntries`, hors extraction. Les pages du fork sont ajoutées
+   par `ForkSettingsPages.sections` dans `sidebarSections` et `searchItems`, après le catalogue officiel ;
+   leur placement est testé par `ForkSettingsDirectoryTests`. Ne remets aucun type du fork dans les fonctions extraites.
 
 ## Fichiers officiels à ne JAMAIS modifier
 

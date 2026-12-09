@@ -20,6 +20,20 @@ enum ForkSettingsPages {
                                      icon: feature.symbol, keywords: feature.searchKeywords(language))
     }
 
+    /// Adds the fork pages after the official directory is built, outside
+    /// the function extracted by the official tests.
+    static func sections(_ official: [(title: String, items: [SettingsDirectoryItem])],
+                         language: AppLanguage) -> [(title: String, items: [SettingsDirectoryItem])] {
+        ForkSettingsDirectory.inserting(official, mouse: [
+            item(.trackpadGestures, language: language),
+            item(.glanceFocus, language: language),
+        ], utilitiesAfterCapture: [item(.meetings, language: language)], utilitiesAtEnd: [
+            item(.dictation, language: language),
+            item(.fileTranscription, language: language),
+            item(.macBackup, language: language),
+        ], app: [ForkExtrasSettings.directoryItem(language: language)])
+    }
+
     /// The page's content (seam `settings2`). An unknown id, from a newer or
     /// an older build, shows nothing rather than a wrong page.
     @ViewBuilder
@@ -43,6 +57,9 @@ extension ForkFeature {
         case .trackpadGestures: return "gestures"
         case .dictation: return "dictation"
         case .meetings: return "meetings"
+        case .macBackup: return "macbackup"
+        case .glanceFocus: return "glance-focus"
+        case .fileTranscription: return "file-transcription"
         }
     }
 
@@ -68,6 +85,17 @@ extension ForkFeature {
             let meetings = ForkMeetingStrings.strings(language)
             return [text.meetingsSummary, meetings.searchKeywords, meetings.shortcutTitle, meetings.captureTitle,
                     meetings.libraryTitle]
+        case .macBackup:
+            let backup = ForkMacBackupStrings.strings(language)
+            return [text.macBackupSummary, backup.islandTitle, backup.restore, backup.openBackups,
+                    ForkMacBackupIslandStrings.strings(language).barKeywords,
+                    "backup", "kopia", "restore", "nas", "s3", "minio", "time machine"]
+        case .glanceFocus:
+            return [text.glanceSummary, "glance", "gaze", "head", "camera", "focus", "webcam"]
+        case .fileTranscription:
+            let transcribe = ForkTranscribeStrings.strings(language)
+            return [text.transcribeSummary, transcribe.barKeywords, ForkTranscribeStrings.enUS.barKeywords,
+                    "whisper", "mp3", "m4a", "wav", "mp4"]
         }
     }
 }
@@ -140,6 +168,12 @@ struct ForkFeatureSettingsPage: View {
             ForkDictationSettingsSection(title: text.dictationTitle)
         case .meetings:
             ForkMeetingSettings()
+        case .macBackup:
+            ForkMacBackupSettingsView()
+        case .glanceFocus:
+            ForkGlanceSettingsView()
+        case .fileTranscription:
+            ForkTranscribeSettingsView()
         }
     }
 }

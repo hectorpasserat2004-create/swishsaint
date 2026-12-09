@@ -11,8 +11,24 @@ enum ForkBootstrap {
     /// before any view or service reads them.
     static func start() {
         ForkDefaults.register()
+        // Hooks the official code calls without naming fork types, so its
+        // tests (which extract those functions) compile without the fork.
+        NotchNotice.forkActivate = { notice in // seam notch-notice-activate
+            ForkDictationIsland.activate(notice) || ForkMeetingIsland.activate(notice)
+                || ForkMacBackupIsland.activate(notice) || ForkGlanceIsland.activate(notice)
+                || ForkTranscribeIsland.activate(notice)
+        }
+        SettingsDirectoryItem.forkSections = { ForkSettingsPages.sections($0, language: $1) } // seam settings3
         ForkNotchDictations.start()
         ForkMeetingIslandStrip.start()
+        ForkMeetingIslandSection.start()
+        ForkCalendarAppointments.start()
+        ForkMacBackupApp.start()
+        ForkGlanceIsland.start()
+        ForkGlanceWindowIndex.start()
+        ForkGlance.start()
+        ForkTranscribeQueue.shared.start()
+        ForkIslandFullscreenMedia.start()
         // Once the official launch is done: the official Window Layout only
         // syncs while its feature is available, and is only told of an
         // Accessibility change while one of its own inputs is on. The

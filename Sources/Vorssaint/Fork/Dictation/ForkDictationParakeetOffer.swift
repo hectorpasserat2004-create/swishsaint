@@ -26,7 +26,7 @@ enum ForkDictationParakeetOffer {
     static func decide(reason: Reason, enabled: Bool, engine: ForkDictationEngineSetting,
                        installed: Bool, canClone: Bool, alreadyOffered: Bool,
                        busy: Bool) -> Decision {
-        guard enabled, engine != .apple, !installed, !busy else { return .none }
+        guard enabled, engine == .auto || engine == .parakeet, !installed, !busy else { return .none }
         if canClone { return .installSilently }
         if reason == .launch, alreadyOffered { return .none }
         return .ask

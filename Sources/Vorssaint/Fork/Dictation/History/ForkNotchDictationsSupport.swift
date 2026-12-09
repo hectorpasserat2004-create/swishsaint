@@ -23,6 +23,27 @@ enum ForkNotchDictationsKey: Equatable {
     case clipboard(NotchClipboardKey)
     /// Plays or stops the highlighted dictation.
     case listen
+    /// → shows the highlighted dictation whole, ← brings it back to its card.
+    case showWhole(Bool)
+}
+
+/// How a dictation's card shows its text whole (« Voir plus »).
+enum ForkNotchDictationsWhole {
+    /// The card's top padding, the gap above the details row, the row and
+    /// the bottom padding, around the text.
+    static let chrome: CGFloat = 10 + 6 + 28 + 4
+
+    /// Whether the text takes more lines than the card shows.
+    static func overflows(textHeight: CGFloat, shownLines: Int, lineHeight: CGFloat) -> Bool {
+        textHeight > CGFloat(shownLines) * lineHeight + 1
+    }
+
+    /// The card grows to its text, never under its closed height nor over
+    /// the list: past that, the text scrolls inside the card.
+    static func height(textHeight: CGFloat, closed: CGFloat, visible: CGFloat) -> CGFloat {
+        let wanted = (textHeight + chrome).rounded(.up)
+        return min(max(closed, wanted), max(closed, visible))
+    }
 }
 
 /// What a click on Copy shows: the tick once the text is on the clipboard,
@@ -38,8 +59,19 @@ enum ForkNotchDictationsCopyFeedback: Equatable {
 struct ForkNotchDictationsRetranscription: Equatable {
     var parakeet: Bool
     var apple: Bool
+    var parakeetUltra = false
+    var cohere = false
 
-    var any: Bool { parakeet || apple }
+    var any: Bool { parakeet || apple || parakeetUltra || cohere }
+
+    func allows(_ kind: ForkDictationEngineKind) -> Bool {
+        switch kind {
+        case .parakeet: return parakeet
+        case .parakeetUltra: return parakeetUltra
+        case .cohere: return cohere
+        case .apple: return apple
+        }
+    }
 }
 
 /// The rules of the Dictations tab, apart from the views so they can be tested.
@@ -97,10 +129,15 @@ enum ForkNotchDictationsSupport {
                                                modifiers: modifiers, composing: composing) {
             return .clipboard(key)
         }
-        guard keyCode == 49, !composing,
+        guard !composing,
               modifiers.isDisjoint(with: [.command, .control, .option, .shift]),
               query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
-        return .listen
+        switch keyCode {
+        case 49: return .listen
+        // The arrows move the cursor of a search being typed, not the card.
+        case 123, 124: return .showWhole(keyCode == 124)
+        default: return nil
+        }
     }
 
     /// The dictations the tab lists: pinned first, then newest first; a
@@ -121,9 +158,17 @@ enum ForkNotchDictationsSupport {
     /// this Mac has.
     static func retranscription(hasAudio: Bool, busy: Bool, parakeetInstalled: Bool,
                                 appleUsable: Bool) -> ForkNotchDictationsRetranscription {
+        retranscription(hasAudio: hasAudio, busy: busy,
+                        installed: ForkDictationInstalledModels(parakeet: parakeetInstalled), appleUsable: appleUsable)
+    }
+
+    static func retranscription(hasAudio: Bool, busy: Bool, installed: ForkDictationInstalledModels,
+                                appleUsable: Bool) -> ForkNotchDictationsRetranscription {
         let possible = hasAudio && !busy
-        return ForkNotchDictationsRetranscription(parakeet: possible && parakeetInstalled,
-                                                  apple: possible && appleUsable)
+        return ForkNotchDictationsRetranscription(parakeet: possible && installed.parakeet,
+                                                  apple: possible && appleUsable,
+                                                  parakeetUltra: possible && installed.parakeetUltra,
+                                                  cohere: possible && installed.cohere)
     }
 
     /// The tick only for a copy that reached the clipboard.
@@ -152,7 +197,13 @@ enum ForkNotchDictationsSupport {
 
     /// The engine's name, as the Dictation page writes it.
     static func engineName(_ stored: String, text: ForkDictationStrings) -> String {
-        stored == "apple" ? text.engineApple : text.parakeetTitle
+        switch stored {
+        case ForkDictationEngineKind.apple.storedName: return text.engineApple
+        case ForkDictationEngineKind.parakeetUltra.storedName:
+            return ForkDictationModelStrings.name(of: .parakeetUltra, text: text)
+        case ForkDictationEngineKind.cohere.storedName: return ForkDictationModelStrings.name(of: .cohere, text: text)
+        default: return text.parakeetTitle
+        }
     }
 
     /// A dictation with no text: the transcription failed.
