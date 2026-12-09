@@ -2600,6 +2600,17 @@ enum ForkTrackpadGestureTests {
         suite.expect(Stack.owner(at: point, in: [ownPanel, finder], ownPID: own) == nil,
                      "one of our own windows on top, at any layer, is never asked about")
 
+        // The extra brightness overlay: ours, screen-sized, opaque in the
+        // window list, at the shielding layer, and letting clicks through.
+        var brightness = Stack.Window(pid: own, bounds: screen, alpha: 1, layer: 2_147_483_628)
+        brightness.passesClicks = true
+        let ownTrigger = Stack.Window(pid: own, bounds: CGRect(x: 1439, y: 899, width: 1, height: 1),
+                                      alpha: 1, layer: 2_147_483_628, passesClicks: true)
+        suite.expect(Stack.owner(at: point, in: [ownTrigger, brightness, finder], ownPID: own) == 42
+                        && Stack.owner(at: point, in: [brightness, ownPanel, finder], ownPID: own) == nil
+                        && Stack.owner(at: CGPoint(x: 50, y: 20), in: [brightness, finder], ownPID: own) == nil,
+                     "our windows that let clicks through do not hide the window below them, and an interactive one still does")
+
         let clear = Stack.Window(pid: 44, bounds: screen, alpha: 0, layer: 0)
         let ownBehind = Stack.Window(pid: own, bounds: screen, alpha: 1, layer: 0)
         suite.expect(Stack.owner(at: point, in: [clear, finder, ownBehind], ownPID: own) == 42
