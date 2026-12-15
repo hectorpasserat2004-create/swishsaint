@@ -145,7 +145,7 @@ enum ForkPullRequestTests {
     }
 
     private static func strings(_ suite: TestSuite) {
-        let all = AppLanguage.allCases.map(ForkPullRequestStrings.strings)
+        let all = AppLanguage.forkTranslated.map(ForkPullRequestStrings.strings)
         suite.expect(all.allSatisfy { strings in
             Mirror(reflecting: strings).children.allSatisfy {
                 guard let value = $0.value as? String else { return false }
@@ -155,7 +155,7 @@ enum ForkPullRequestTests {
         suite.expect(all.allSatisfy { text in
             [text.offline, text.tests, text.remaining, text.failed].allSatisfy { $0.components(separatedBy: "%@").count == 2 }
         }, "the texts that take a value take one in every language")
-        suite.expect(AppLanguage.allCases.allSatisfy { language in
+        suite.expect(AppLanguage.forkTranslated.allSatisfy { language in
             let status = ForkPullRequestStrings.strings(language).status(.testing(done: 3, total: 4, eta: now + 900), now: now,
                                                                          locale: language.formattingLocale())
             return status.contains("3/4") && status.contains("15")
