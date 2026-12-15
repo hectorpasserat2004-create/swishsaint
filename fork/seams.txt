@@ -23,7 +23,7 @@ notch-dictation3   Sources/Vorssaint/UI/Notch/NotchControlsView.swift          #
 notch-dictation4   Sources/Vorssaint/Services/Notch/NotchService.swift         # dictée : bouton rapide « Dictées » (le clic sur sa notice passe par notch-notice-activate)
 notch-notice-activate Sources/Vorssaint/Services/Notch/NotchService.swift      # clic sur une notice du fork (dictée, réunion, sauvegarde, regard) : crochet NotchNotice.forkActivate posé par ForkBootstrap (activateNotice est extrait par les tests officiels)
 notch-dictation5   Sources/Vorssaint/UI/Settings/NotchSettings.swift           # dictée : raison et lien du bouton « Dictées » tant que la Dictée est coupée (sinon la règle officielle de la page Presse-papiers)
-notch-dictation6   Sources/Vorssaint/Services/Clipboard/ClipboardHistoryService.swift  # dictée : raccourci et menu de l'historique du presse-papiers sur l'onglet Dictées → reviennent à l'onglet Presse-papiers (showClipboard est extrait par les tests officiels)
+notch-dictation6   Sources/Vorssaint/Services/Clipboard/ClipboardHistoryService.swift  # dictée : raccourci et menu de l'historique du presse-papiers sur l'onglet Dictées → reviennent à l'onglet Presse-papiers (showClipboard et showHistoryWindow sont extraits par les tests officiels : showHistoryWindow ne fait que poster une notification, écoutée par ForkNotchDictations)
 notch-dictation7   Sources/Vorssaint/Services/Notch/NotchService.swift         # dictée : Explorer et les boutons qui choisissent la page Presse-papiers montrent son onglet Presse-papiers (après le guard de select)
 notch-meeting      Sources/Vorssaint/Services/Notch/NotchSupport.swift         # réunions : activité « Réunion » de l'île fermée (cas et titre injecté) — ne nomme aucun type du fork (TEST_SOURCES)
 notch-meeting2     Sources/Vorssaint/Services/Notch/NotchSupport.swift         # réunions : titre et page (la section Réunions) de l'activité « Réunion » — ne nomme aucun type du fork (TEST_SOURCES)
@@ -49,6 +49,7 @@ notch-meetings8    Sources/Vorssaint/UI/Settings/NotchSettings.swift           #
 notch-calendar-crm   Sources/Vorssaint/Services/Notch/NotchCalendarService.swift  # calendrier de l'île : chaque lecture reçoit les RDV du CRM (fusionnés, sans doublon) ; le compte à rebours et la tuile les voient aussi
 notch-calendar-crm2  Sources/Vorssaint/UI/Notch/NotchCalendarView.swift          # calendrier de l'île : la carte d'un RDV avec visio ou du CRM (Rejoindre, Copier le lien, menu) — hors de NotchCalendarEventRow, extrait par generate_sources.py
 notch-calendar-crm3  Sources/Vorssaint/UI/Settings/NotchSettings.swift          # calendrier de l'île : réglage « Afficher les RDV du CRM » dans Contenu › Calendrier (seulement avec un CRM importé)
+notch-calendar-crm4  Sources/Vorssaint/Services/Notch/NotchCalendarService.swift  # crochet statique (sans type du fork) : le service est extrait par les tests officiels ; ForkBootstrap y branche la fusion des RDV du CRM
 #
 # Sauvegarde du Mac (Fork/MacBackup/README.md). La page de réglages passe par settings4, le démarrage par bootstrap.
 # L'agent sans interface (main.swift, hors TEST_SOURCES) :

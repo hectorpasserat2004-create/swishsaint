@@ -57,8 +57,20 @@ final class ForkNotchDictations: ObservableObject {
                 dictationEnabled: defaults.bool(forKey: ForkFeature.dictation.enabledKey),
                 clipboardPageShown: NotchSupport.modules(in: defaults).contains(.clipboard))
         }
+        // Opening the clipboard history (menu, shortcut, command bar) while
+        // the island shows the Dictations tab comes back to the Clipboard tab.
+        // The official `showHistoryWindow` is extracted by its tests, so it
+        // only posts this name (seam notch-dictation6); delivered at once, on
+        // the poster's thread, before the island opens. Never handled here:
+        // the island then opens as the official code says.
+        NotificationCenter.default.addObserver(forName: willShowClipboardHistory, object: nil, queue: nil) { _ in
+            _ = showsClipboardTab(toggle: false)
+        }
         DispatchQueue.main.async { shared.follow() }
     }
+
+    /// Posted by the official `showHistoryWindow` (seam notch-dictation6).
+    static let willShowClipboardHistory = Notification.Name("fork.clipboard.willShowHistory")
 
     private func follow() {
         expandedObserver = NotchService.shared.$expanded

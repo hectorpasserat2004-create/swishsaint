@@ -57,6 +57,7 @@ private actor NotchCalendarReader {
 /// persisted; events chosen for the countdown are kept by identifier only.
 final class NotchCalendarService: NSObject, ObservableObject {
     static let shared = NotchCalendarService()
+    static var forkMerged: ([NotchCalendarEvent], DateInterval) -> [NotchCalendarEvent] = { events, _ in events } // FORK(notch-calendar-crm4)
     @Published private(set) var events: [NotchCalendarEvent] = []
     @Published private(set) var countdown: NotchCalendarCountdown?
     @Published private(set) var loading = false
@@ -191,7 +192,7 @@ final class NotchCalendarService: NSObject, ObservableObject {
                 self.events = []; self.countdown = nil; self.loading = false; self.task = nil
                 return
             }
-            self.events = ForkCalendarAppointments.shared.merged(NotchCalendarSupport.ordered(result), interval: interval) // FORK(notch-calendar-crm)
+            self.events = Self.forkMerged(NotchCalendarSupport.ordered(result), interval) // FORK(notch-calendar-crm)
             let currentEvents = needsCurrentRead ? NotchCalendarSupport.ordered(currentResult) : self.events
             self.updateChosenCountdowns(currentEvents, now: now)
             self.countdown = NotchCalendarSupport.countdown(currentEvents, now: now, starts: self.countdownEnabled,

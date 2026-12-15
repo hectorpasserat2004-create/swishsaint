@@ -1429,7 +1429,7 @@ final class ClipboardHistoryService: ObservableObject {
     }
 
     func showHistoryWindow(preferNotch: Bool = true) {
-        if preferNotch, ForkNotchDictations.showsClipboardTab(toggle: false) { return } // FORK(notch-dictation6)
+        if preferNotch { NotificationCenter.default.post(name: Notification.Name("fork.clipboard.willShowHistory"), object: nil) } // FORK(notch-dictation6)
         if preferNotch, NotchSupport.routesClipboardWindow(), NotchService.shared.showClipboard() { return }
         let panel = ensurePanel()
         // Invalidate the old completion before replacing its frame animation.
