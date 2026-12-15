@@ -1,0 +1,38 @@
+name: Fork · Relance faute de Mac
+
+# Quand GitHub n'attribue aucun Mac à un job (annulé au bout de 15 min, « not acquired by Runner »),
+# relance ce job, attend le résultat et recommence, au plus 8 tentatives : fork/rerun-unserved.sh.
+# Gratuit (dépôt public, machine Linux) ; ne relance jamais un vrai échec de compilation ou de test.
+on:
+  workflow_run:
+    workflows: ["CI", "Fork · Release"]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+  contents: read
+
+concurrency:
+  group: fork-rerun-unserved-${{ github.event.workflow_run.id }}
+  cancel-in-progress: true
+
+jobs:
+  rerun:
+    name: Relancer les jobs sans Mac
+    if: github.event.workflow_run.conclusion == 'cancelled' || github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: fork/rerun-unserved.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Relancer et attendre
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: bash fork/rerun-unserved.sh "$RUN_ID"
