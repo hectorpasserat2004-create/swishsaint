@@ -468,8 +468,10 @@ final class ForkTrackpadWindowPlacer {
         case .fullScreen: guard isSettable(window, "AXFullScreen") else { return nil }
         }
         let key = WindowLayoutWindowKey(processID: app.processIdentifier,
-                                        processLaunchTime: app.launchDate?.timeIntervalSinceReferenceDate ?? 0,
-                                        windowID: windowID)
+                                        processLaunchTime: WindowLayoutProcessStartTime(of: app.processIdentifier),
+                                        windowID: windowID,
+                                        application: app,
+                                        element: window)
         return Target(window: window, key: key, frame: frame)
     }
 
