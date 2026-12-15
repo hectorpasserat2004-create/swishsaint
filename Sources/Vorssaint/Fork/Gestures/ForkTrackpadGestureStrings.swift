@@ -114,6 +114,7 @@ extension FeatureStrings {
         case .zhHans: return .zhHans
         case .zhTW: return .zhTW
         case .zhHK: return .zhHK
+        case .nl, .cs, .ca: return forkTrackpadGestures(language.forkFallback)
         case .uk: return .uk
         }
     }

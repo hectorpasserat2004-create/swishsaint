@@ -101,6 +101,7 @@ struct ForkTranscribeStrings {
         case .zhHans: return .zhHans
         case .zhTW: return .zhTW
         case .zhHK: return .zhHK
+        case .nl, .cs, .ca: return strings(language.forkFallback)
         }
     }
 
