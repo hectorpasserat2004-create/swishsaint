@@ -326,8 +326,11 @@ final class ForkDictationPaster {
 
     private static func postCommandV(completion: @escaping (Bool) -> Void) {
         let source = CGEventSource(stateID: .hidSystemState)
-        guard let down = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: true),
-              let up = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: false) else {
+        // The key that is ⌘V on the current keyboard (the QWERTY V key is
+        // another shortcut on some layouts), as every official paste.
+        let key = GlobalShortcut.pasteKeyCode
+        guard let down = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: true),
+              let up = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: false) else {
             completion(false)
             return
         }
