@@ -300,7 +300,7 @@ enum ForkMeetingFinishETests {
     private static func texts(_ suite: TestSuite) {
         var tooLong: [String] = []
         var unformatted: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let s = ForkMeetingStrings.strings(language)
             for short in [s.pillMark, s.noticeMarked, s.noticeSummaryReady, s.noticeSummaryFailed,
                           ForkMeetingNotice.marked.title(s)] where short.count > 28 {

@@ -744,7 +744,7 @@ enum ForkMacBackupEngineTests {
         }
         let english = Dictionary(uniqueKeysWithValues: fields(.enUS))
         var problems: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             for (label, value) in fields(.strings(language)) {
                 if value.trimmingCharacters(in: .whitespaces).isEmpty { problems.append("\(language.rawValue).\(label) empty") }
                 if language != .enUS, value == english[label] { problems.append("\(language.rawValue).\(label) untranslated") }

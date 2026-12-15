@@ -119,7 +119,7 @@ enum ForkMacBackupIslandTests {
         suite.expect(ForkMacBackupIslandRules.reading(checking, text: text, locale: fr, reading: .remaining,
                                                       finishing: false) == "…",
                      "nothing to read yet: an ellipsis, never a word too long for the wing")
-        let fits = AppLanguage.allCases.allSatisfy { language in
+        let fits = AppLanguage.forkTranslated.allSatisfy { language in
             let words = ForkMacBackupStrings.strings(language)
             return [ForkMacBackupPresentation.Scenario.running42, .preparing, .scanning, .restoring, .verifying].allSatisfy { scenario in
                 ForkMacBackupReading.allCases.allSatisfy { reading in
@@ -198,12 +198,12 @@ enum ForkMacBackupIslandTests {
                         && ForkMacBackupIslandRules.sectionHeight("compact") == 152
                         && ForkMacBackupIslandRules.sectionHeight(nil) == 152,
                      "the compact section is as tall as its card, chain and actions (152 pt), or 264 pt spacious")
-        let bare = AppLanguage.allCases.map { ForkMacBackupIslandRules.bare(ForkMacBackupStrings.strings($0).running) }
+        let bare = AppLanguage.forkTranslated.map { ForkMacBackupIslandRules.bare(ForkMacBackupStrings.strings($0).running) }
         suite.expect(bare.allSatisfy { !$0.isEmpty && !$0.contains("%") && !$0.hasSuffix("·") && !$0.hasSuffix(" ") }
                         && ForkMacBackupIslandRules.bare(ForkMacBackupStrings.fr.running) == "Sauvegarde",
                      "the card's title without its figure, in every language: \(bare)")
-        let counts = AppLanguage.allCases.map { ForkMacBackupIslandRules.count(ForkMacBackupStrings.strings($0).partial(3, language: $0)) }
-        suite.expect(counts.allSatisfy { $0.contains("3") && !$0.contains("·") } && counts[AppLanguage.allCases.firstIndex(of: .fr)!] == "3 fichiers",
+        let counts = AppLanguage.forkTranslated.map { ForkMacBackupIslandRules.count(ForkMacBackupStrings.strings($0).partial(3, language: $0)) }
+        suite.expect(counts.allSatisfy { $0.contains("3") && !$0.contains("·") } && counts[AppLanguage.forkTranslated.firstIndex(of: .fr)!] == "3 fichiers",
                      "the partial notice says how many files, as the section does: \(counts)")
         let frText = ForkMacBackupStrings.fr
         suite.expect(ForkMacBackupIslandRules.heroTitle(ForkMacBackupPresentation.preview(.protected, now: now), text: frText) == "Protégé"
@@ -417,12 +417,12 @@ enum ForkMacBackupIslandTests {
 
     private static func strings(_ suite: TestSuite) {
         let english = Dictionary(uniqueKeysWithValues: fields(.enUS))
-        suite.expect(AppLanguage.allCases.count == 15 && english.count > 45, "fifteen languages, every island word")
+        suite.expect(AppLanguage.forkTranslated.count == 15 && english.count > 45, "fifteen languages, every island word")
         var empty: [String] = []
         var untranslated: [String] = []
         var wrongPlaceholders: [String] = []
         var tooLong: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             for (label, value) in fields(.strings(language)) {
                 let tag = "\(language.rawValue).\(label)"
                 if value.trimmingCharacters(in: .whitespaces).isEmpty { empty.append(tag) }
@@ -458,7 +458,7 @@ enum ForkMacBackupIslandTests {
 
         // Every notice's title and detail fit the closed island.
         var noticeLong: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let text = ForkMacBackupStrings.strings(language)
             let island = ForkMacBackupIslandStrings.strings(language)
             let lines = [text.finished, island.noticePartial, text.failed, island.noticeRestore,

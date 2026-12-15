@@ -101,7 +101,7 @@ enum ForkMeetingFixesG1Tests {
         suite.expect(ForkMeetingTrackSound.of(setting: .app, sound: .appTap(pid: 200), arbiter: app, filmsWindow: false) == .heard,
                      "the app's tap hears its app, a display filmed or not")
 
-        let strings = AppLanguage.allCases.map(ForkMeetingStrings.strings)
+        let strings = AppLanguage.forkTranslated.map(ForkMeetingStrings.strings)
         suite.expect(strings.allSatisfy { $0.soundNoApp.count <= 28 && !$0.soundNoAppDetail.isEmpty
                                             && $0.soundAppNoAppCaption.contains($0.soundAll) },
                      "the pill's line fits in 28 characters, and the page names the choice to make, in every language")
@@ -142,7 +142,7 @@ enum ForkMeetingFixesG1Tests {
                      "a late word from another session says nothing")
         suite.expect(ForkMeetingSidecar.GapKind.soundLost.rawValue == "soundLost",
                      "meeting.json names the gap soundLost")
-        let strings = AppLanguage.allCases.map(ForkMeetingStrings.strings)
+        let strings = AppLanguage.forkTranslated.map(ForkMeetingStrings.strings)
         suite.expect(strings.allSatisfy { ForkMeetingNotice.soundLost.title($0).count <= 28
                                             && ForkMeetingAnnouncement.soundLost.text($0) != ForkMeetingAnnouncement.sourceGone.text($0) },
                      "the notice fits in 28 characters and VoiceOver has its own sentence, in every language")
@@ -228,7 +228,7 @@ enum ForkMeetingFixesG1Tests {
                         && ForkMeetingFailure.masterMissing.action == .openMeetingsFolder
                         && !ForkMeetingFailure.masterMissing.remedy(english).contains("readable"),
                      "no master at all has its own words, which never say the video is readable")
-        let strings = AppLanguage.allCases.map(ForkMeetingStrings.strings)
+        let strings = AppLanguage.forkTranslated.map(ForkMeetingStrings.strings)
         suite.expect(strings.allSatisfy { $0.failMasterMissing.count <= 28 && $0.failMasterMissing != $0.failFinalPass
                                             && $0.failMasterMissingRemedy != $0.failFinalPassRemedy },
                      "in every language, in 28 characters for the island")
@@ -303,7 +303,7 @@ enum ForkMeetingFixesG1Tests {
         let minimized = ForkMeetingPillLook(state: .recording(clock, diskMinutesLeft: nil), context: context,
                                             finalizingProgress: nil, reducesMotion: false)
         suite.expect(minimized?.status == .pictureFrozen, "a window minimized is still said as such")
-        suite.expect(AppLanguage.allCases.map(ForkMeetingStrings.strings).allSatisfy { $0.noticeSourceGone.count <= 28 },
+        suite.expect(AppLanguage.forkTranslated.map(ForkMeetingStrings.strings).allSatisfy { $0.noticeSourceGone.count <= 28 },
                      "the pill's words fit in 28 characters in every language")
     }
 

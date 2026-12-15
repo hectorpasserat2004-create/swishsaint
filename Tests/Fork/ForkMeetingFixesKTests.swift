@@ -314,7 +314,7 @@ enum ForkMeetingFixesKTests {
                      "FaceTime's row has no Always, and says an iPhone call relayed may be offered")
         let french = ForkMeetingStrings.strings(.fr)
         suite.expect(french.detectionFaceTimeRelayed == "Un appel téléphonique relayé par l’iPhone peut aussi être proposé."
-                        && AppLanguage.allCases.allSatisfy { !ForkMeetingStrings.strings($0).detectionFaceTimeRelayed.isEmpty },
+                        && AppLanguage.forkTranslated.allSatisfy { !ForkMeetingStrings.strings($0).detectionFaceTimeRelayed.isEmpty },
                      "« Un appel téléphonique relayé par l’iPhone peut aussi être proposé », in every language")
     }
 
@@ -456,7 +456,7 @@ enum ForkMeetingFixesKTests {
                             providerShortName: "Zoom", appBundle: "us.zoom.xos", pid: zoomPID, defaultSound: .app,
                             policy: .ask, silenced: false, bornAt: t0), strings: english) == "Never for Zoom",
                      "an app's Never stays its own: « Never for Zoom »")
-        let long = AppLanguage.allCases.filter { ForkMeetingStrings.strings($0).noticeNeverWebCalls.count > 28 }
+        let long = AppLanguage.forkTranslated.filter { ForkMeetingStrings.strings($0).noticeNeverWebCalls.count > 28 }
         suite.expect(long.isEmpty, "the notice fits the island in every language: \(long)")
     }
 
@@ -507,7 +507,7 @@ enum ForkMeetingFixesKTests {
                      "a Zoom meeting window with no microphone signal: offered, never started")
         let french = ForkMeetingStrings.strings(.fr)
         suite.expect(french.detectionAlwaysUnavailable.hasPrefix("«\u{00A0}Toujours\u{00A0}» n’est pas disponible")
-                        && AppLanguage.allCases.allSatisfy { !ForkMeetingStrings.strings($0).detectionAlwaysUnavailable.isEmpty },
+                        && AppLanguage.forkTranslated.allSatisfy { !ForkMeetingStrings.strings($0).detectionAlwaysUnavailable.isEmpty },
                      "and the page says so, in every language")
     }
 
@@ -628,7 +628,7 @@ enum ForkMeetingFixesKTests {
         let s = { ForkMeetingStrings.strings($0) }
         suite.expect(s(.fr).detectionCaption.hasPrefix("Reconnaît vos appels dans les apps Zoom, Teams, Slack, FaceTime, Webex et Discord")
                         && !s(.enUS).detectionCaption.contains("in their app or in your browser")
-                        && AppLanguage.allCases.allSatisfy { language in
+                        && AppLanguage.forkTranslated.allSatisfy { language in
                             ["Whereby", "Jitsi Meet", "Discord", "FaceTime"].allSatisfy(s(language).detectionCaption.contains)
                         },
                      "the page says which calls are recognized, and which of them in a browser too")

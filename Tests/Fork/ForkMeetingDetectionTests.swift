@@ -572,7 +572,7 @@ enum ForkMeetingDetectionTests {
     }
 
     private static func texts(_ suite: TestSuite) {
-        let languages = AppLanguage.allCases
+        let languages = AppLanguage.forkTranslated
         var tooLong: [String] = []
         for language in languages {
             let s = ForkMeetingStrings.strings(language)
@@ -725,7 +725,7 @@ enum ForkMeetingDetectionTests {
                         && started.contains(.announce(.autoStarted(seconds: 5, withoutMicrophone: true)))
                         && !started.contains(.announce(.startedWithoutMicrophone)),
                      "without the microphone, Always says so with its Cancel, in one announcement")
-        let languages = AppLanguage.allCases
+        let languages = AppLanguage.forkTranslated
         suite.expect(languages.map(ForkMeetingStrings.strings).allSatisfy { s in
                         let said = ForkMeetingAnnouncement.autoStarted(seconds: 5, withoutMicrophone: true).text(s)
                         return said.hasPrefix(s.voiceAutoStarted(seconds: 5))

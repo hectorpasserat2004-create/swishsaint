@@ -16,6 +16,7 @@ cd "$FORK_ROOT"
 
 FORK_SOURCES=(
     Sources/Vorssaint/Fork/Core/ForkSettingsDirectory.swift
+    Sources/Vorssaint/Fork/Core/ForkLanguageFallback.swift
     Sources/Vorssaint/Fork/Core/ForkAudioInput.swift
     Sources/Vorssaint/Fork/Core/ForkBackup.swift
     Sources/Vorssaint/Fork/Core/ForkDefaults.swift
@@ -175,7 +176,7 @@ note "Compilation des tests du fork…"
 swiftc -Onone -incremental -enable-batch-mode -j "$(sysctl -n hw.logicalcpu)" -module-name VorssaintTests \
     -output-file-map "$OBJECTS/output-file-map.json" \
     -target arm64-apple-macosx14.0 -sdk "$SDK" ${SDK_COMPAT_FLAGS[@]+"${SDK_COMPAT_FLAGS[@]}"} \
-    -I Sources/VMStatisticsCompat -I Sources/CoreAudioTapCompat -I Sources/RecorderGIFCodec \
+    -I Sources/VMStatisticsCompat -I Sources/CoreAudioTapCompat -I Sources/RecorderGIFCodec -I Sources/HIDEventSystem \
     "${ALL_SOURCES[@]}" "${GIF_OBJECTS[@]}" -o build/fork-tests
 status=0
 ./build/fork-tests "$@" || status=$?

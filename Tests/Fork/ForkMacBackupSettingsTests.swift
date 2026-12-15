@@ -698,12 +698,12 @@ enum ForkMacBackupSettingsTests {
 
     private static func strings(_ suite: TestSuite) {
         let english = Dictionary(uniqueKeysWithValues: fields(.enUS))
-        suite.expect(AppLanguage.allCases.count == 15 && english.count > 300, "fifteen languages, every settings word")
+        suite.expect(AppLanguage.forkTranslated.count == 15 && english.count > 300, "fifteen languages, every settings word")
         var empty: [String] = []
         var untranslated: [String] = []
         var wrongPlaceholders: [String] = []
         var asciiQuotes: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let values = fields(.strings(language))
             if values.count != english.count { empty.append("\(language.rawValue): \(values.count) fields") }
             for (label, value) in values {
@@ -720,7 +720,7 @@ enum ForkMacBackupSettingsTests {
         suite.expect(untranslated.isEmpty, "every settings word is really translated: \(untranslated.prefix(40))")
         suite.expect(wrongPlaceholders.isEmpty, "every translation keeps its placeholders: \(wrongPlaceholders)")
         suite.expect(asciiQuotes.isEmpty, "typographic quotes and apostrophes only: \(asciiQuotes)")
-        suite.expect(Set(AppLanguage.allCases.map { ForkMacBackupSettingsStrings.strings($0).kitWhy }).count >= 14,
+        suite.expect(Set(AppLanguage.forkTranslated.map { ForkMacBackupSettingsStrings.strings($0).kitWhy }).count >= 14,
                      "each language has its own sentences (Taiwan's and Hong Kong's Chinese may share one)")
 
         var typography: [String] = []

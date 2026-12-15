@@ -556,12 +556,12 @@ enum ForkMacBackupWindowTests {
 
     private static func strings(_ suite: TestSuite) {
         let english = Dictionary(uniqueKeysWithValues: fields(.enUS))
-        suite.expect(AppLanguage.allCases.count == 15 && english.count > 200, "fifteen languages, every window word")
+        suite.expect(AppLanguage.forkTranslated.count == 15 && english.count > 200, "fifteen languages, every window word")
         var empty: [String] = []
         var untranslated: [String] = []
         var wrongPlaceholders: [String] = []
         var straightApostrophes: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let values = fields(.strings(language))
             if values.count != english.count { empty.append("\(language.rawValue): \(values.count) fields") }
             for (label, value) in values {

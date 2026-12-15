@@ -494,7 +494,7 @@ enum ForkMeetingFixesOTests {
 
     private static func texts(_ suite: TestSuite) {
         var wrong: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let text = ForkMeetingStrings.strings(language)
             for short in [text.noticeParakeetMissing, text.transcriptWordsOne, text.noticeTranscriptFailed,
                           text.actionTranscribe, text.transcriptWaiting] where short.isEmpty || short.count > 28 {
@@ -517,7 +517,7 @@ enum ForkMeetingFixesOTests {
         suite.expect(english.transcribeCaption.contains("sent nowhere unless an export is added")
                         && french.transcribeCaption.contains("envoyé nulle part sauf si un export est ajouté")
                         && ForkMeetingStrings.strings(.es).transcribeCaption.contains("sustituciones del dictado")
-                        && !AppLanguage.allCases.contains { ForkMeetingStrings.strings($0).transcribeCaption.contains("Nothing leaves") },
+                        && !AppLanguage.forkTranslated.contains { ForkMeetingStrings.strings($0).transcribeCaption.contains("Nothing leaves") },
                      "the caption says plain text on this Mac, sent nowhere unless an export is added")
         suite.expect(french.noticeTranscriptFailed == "Transcription impossible" && english.actionTranscribe == "Transcribe on This Mac"
                         && ForkMeetingStrings.strings(.de).transcriptWaiting == "In der Warteschlange"

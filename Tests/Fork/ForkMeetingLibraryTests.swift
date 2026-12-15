@@ -25,7 +25,7 @@ enum ForkMeetingLibraryTests {
     }
 
     private static let english = ForkMeetingStrings.strings(.enUS)
-    private static let languages = AppLanguage.allCases
+    private static let languages = AppLanguage.forkTranslated
 
     private static func zone(_ identifier: String) -> Calendar {
         var calendar = Calendar(identifier: .gregorian)

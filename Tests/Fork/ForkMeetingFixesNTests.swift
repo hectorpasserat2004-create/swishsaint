@@ -366,7 +366,7 @@ enum ForkMeetingFixesNTests {
                                                     .writeFailed, .refusedAddress(.fragmentInURL), .originChanged, .noSecret,
                                                     .redirected, .status(500), .network, .notConfigured, .keychain,
                                                     .certificate, .temporarySpace, .earlyAnswer, .listChanged, .dropFolderFull]
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let strings = ForkMeetingStrings.strings(language)
             for path in shortened {
                 suite.expect(!strings[keyPath: path].isEmpty && strings[keyPath: path].count <= 28,
@@ -485,7 +485,7 @@ enum ForkMeetingFixesNTests {
     }
 
     private static func secondTexts(_ suite: TestSuite) {
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let strings = ForkMeetingStrings.strings(language)
             let distinct = Set([strings.exportsListChanged, strings.exportsListUnconfirmed, strings.exportsListKeychainRefused,
                                 strings.exportFailListUnconfirmed])

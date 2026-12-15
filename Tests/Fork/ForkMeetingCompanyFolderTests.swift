@@ -149,7 +149,7 @@ enum ForkMeetingCompanyFolderTests {
         suite.expect(!plain.contains("filesByCompany") && ForkMeetingExporterList.decode(filing).first?.filesByCompany == true
                         && decodedOff?.filesByCompany == nil,
                      "the option is kept with the exporter, and a list written before it reads the same")
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let strings = ForkMeetingStrings.strings(language)
             suite.expect(!strings.castralFilesByCompany.isEmpty && strings.castralFilesByCompanyCaption.contains("acme.com"),
                          "\(language.rawValue): the option and its example")

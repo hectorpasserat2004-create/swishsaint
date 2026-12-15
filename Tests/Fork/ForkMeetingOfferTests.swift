@@ -108,7 +108,7 @@ enum ForkMeetingOfferTests {
                         && ForkMeetingOfferText.undo(until: at(5), now: at(4.5), strings: french) == "Annuler (1 s)",
                      "« Annuler (5 s) » counts down to its last second")
         var tooLong: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let s = ForkMeetingStrings.strings(language)
             for text in [ForkMeetingOfferText.undo(until: at(5), now: at(0), strings: s),
                          s.endingSoon(seconds: 300), s.endingSoonTitle] where text.count > 28 {
@@ -150,7 +150,7 @@ enum ForkMeetingOfferTests {
         suite.expect(line(sound: .all, english) == "Window:\u{00A0}Arc · sound:\u{00A0}whole\u{00A0}Mac · mic:\u{00A0}AirPods",
                      "English reads label then value too")
         var missing: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let s = ForkMeetingStrings.strings(language)
             let window = line(window: "Chrome", soundApp: "Safari", microphone: .named("AirPods"), s)
             let display = line(.display, soundApp: "Safari", microphone: .off, s)
@@ -170,7 +170,7 @@ enum ForkMeetingOfferTests {
         let longName = String(repeating: "Microphone ", count: 4)
         suite.expect(line(microphone: .named(longName)).contains("Microphone Microphone"),
                      "a name too long for one line may still wrap rather than overflow")
-        let values = AppLanguage.allCases.map(ForkMeetingStrings.strings).flatMap {
+        let values = AppLanguage.forkTranslated.map(ForkMeetingStrings.strings).flatMap {
             [$0.offerNone, $0.offerMicrophoneDenied, $0.offerWholeMac]
         }
         suite.expect(values.allSatisfy { $0.count <= 28 && !$0.isEmpty }, "the line's values are short words")
@@ -196,7 +196,7 @@ enum ForkMeetingOfferTests {
     }
 
     private static func texts(_ suite: TestSuite) {
-        let languages = AppLanguage.allCases
+        let languages = AppLanguage.forkTranslated
         suite.expect(languages.map(ForkMeetingStrings.strings).allSatisfy { s in
                         s.offerCaptureDisplay(sound: "Safari", microphone: "AirPods").contains("Safari")
                             && s.offerCaptureDisplay(sound: "Safari", microphone: "AirPods").contains("AirPods")

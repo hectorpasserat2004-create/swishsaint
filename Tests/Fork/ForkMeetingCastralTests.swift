@@ -515,7 +515,7 @@ enum ForkMeetingCastralTests {
         suite.expect(pending.stage == .transcribing && pending.booking == chosen.id && pending.company == nil
                         && pending.companyName == nil,
                      "a deposit still at work keeps its stage: its report will be written for the new appointment")
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let strings = ForkMeetingStrings.strings(language)
             let said = ForkCastralContract.OldNotes.allCases.map(strings.castralMoved) + [strings.castralMoveUnsupported]
             suite.expect(Set(said).count == said.count && strings.castralMoved(nil) == strings.castralMovedUntouched
@@ -549,7 +549,7 @@ enum ForkMeetingCastralTests {
                         && ForkCastralOutcome(failed: true, failure: nil) == .failed,
                      "an automatic send without a sure appointment asks for one; any other failure says it failed")
         let english = ForkMeetingStrings.strings(.enUS)
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let strings = ForkMeetingStrings.strings(language)
             let messages = all.map { ForkMeetingExportFailure.castral($0).message(strings) }
             suite.expect(Set(messages).count == messages.count && messages.allSatisfy { $0.count > 8 },
@@ -583,7 +583,7 @@ enum ForkMeetingCastralTests {
     private static func texts(_ suite: TestSuite) {
         let name = String(repeating: "N", count: 16)
         var tooLong: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let strings = ForkMeetingStrings.strings(language)
             let short = [strings.noticeCastralSent(name), strings.noticeCastralFailed(name), strings.castralLinkConnected(999),
                          strings.castralLinkRefused, strings.castralLinkOffline, strings.castralLinkFailed(503),

@@ -201,7 +201,7 @@ enum ForkNotchDictationsTests {
                         && NotchQuickAction.optionalActions.contains(.control(.dictation))
                         && NotchQuickAction(id: NotchQuickAction.control(.dictation).id) == .control(.dictation),
                      "the Dictations button can sit among the controls and float beside the island")
-        let strings = AppLanguage.allCases.map(ForkDictationStrings.strings)
+        let strings = AppLanguage.forkTranslated.map(ForkDictationStrings.strings)
         suite.expect(strings.allSatisfy { $0.historyIslandCaption("X").contains("X") },
                      "every language says where the history opens")
         suite.expect(strings.allSatisfy { !$0.historyOff.isEmpty && !$0.historyTurnOn.isEmpty

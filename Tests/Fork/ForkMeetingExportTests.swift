@@ -131,7 +131,7 @@ enum ForkMeetingExportTests {
                                                            .fragmentInURL, .nonASCIIHost(wire: "xn--bcher-kva.example"),
                                                            .unapprovedHost("collecte.example")]
         var silent: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let strings = ForkMeetingStrings.strings(language)
             let messages = refusals.map { $0.message(strings) }
             if messages.contains(where: \.isEmpty) || Set(messages).count != messages.count { silent.append(language.rawValue) }
@@ -552,7 +552,7 @@ enum ForkMeetingExportTests {
         let failures: [ForkMeetingExportFailure] = [.inProgress, .unreadable, .noAudio, .folderMissing, .folderInsideLibrary,
                                                     .writeFailed, .refusedAddress(.fragmentInURL), .originChanged, .noSecret,
                                                     .redirected, .status(500), .network, .notConfigured]
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let strings = ForkMeetingStrings.strings(language)
             for path in short where strings[keyPath: path].count > 28 {
                 tooLong.append("\(language.rawValue): \(strings[keyPath: path])")

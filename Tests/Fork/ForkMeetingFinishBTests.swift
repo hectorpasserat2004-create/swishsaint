@@ -79,7 +79,7 @@ enum ForkMeetingFinishBTests {
                             && text.contains(megabits),
                          "the \(preset.rawValue) figures come from the writer's rates, not from a text")
         }
-        suite.expect(AppLanguage.allCases.allSatisfy { language in
+        suite.expect(AppLanguage.forkTranslated.allSatisfy { language in
                         let text = ForkMeetingQuality.standard.specification(codec: "HEVC", strings: .strings(language),
                                                                              recorder: FeatureStrings.recorder(language),
                                                                              locale: Locale(identifier: language.rawValue))
@@ -90,7 +90,7 @@ enum ForkMeetingFinishBTests {
 
     private static func folder(_ suite: TestSuite) {
         let movies = URL(fileURLWithPath: "/Users/alice/Movies", isDirectory: true)
-        let names = AppLanguage.allCases.map { ForkMeetingStrings.strings($0).folderName }
+        let names = AppLanguage.forkTranslated.map { ForkMeetingStrings.strings($0).folderName }
         suite.expect(ForkMeetingFolder.isDefault(stored: "", movies: movies, names: names)
                         && ForkMeetingFolder.isDefault(stored: "  ", movies: movies, names: names),
                      "no folder chosen is the default one")
@@ -149,7 +149,7 @@ enum ForkMeetingFinishBTests {
     }
 
     private static func texts(_ suite: TestSuite) {
-        let all = AppLanguage.allCases.map(ForkMeetingStrings.strings)
+        let all = AppLanguage.forkTranslated.map(ForkMeetingStrings.strings)
         suite.expect(all.allSatisfy { strings in
                         Set([strings.barStart, strings.barStop, strings.barPause, strings.barResume, strings.barMarker,
                              strings.openLibrary]).count == 6

@@ -190,10 +190,10 @@ enum ForkDictationTests {
         suite.expect(ForkDictationSupport.level(rms: 0) == 0 && ForkDictationSupport.level(rms: 1) == 1
                         && ForkDictationSupport.level(rms: 0.01) > 0,
                      "the level stays between 0 and 1")
-        let strings = AppLanguage.allCases.map(ForkDictationStrings.strings)
+        let strings = AppLanguage.forkTranslated.map(ForkDictationStrings.strings)
         suite.expect(strings.allSatisfy { $0.languageAutomatic("X").contains("X") },
                      "every language names the automatic language")
-        suite.expect(Set(strings.map(\.howTo)).count == AppLanguage.allCases.count,
+        suite.expect(Set(strings.map(\.howTo)).count == AppLanguage.forkTranslated.count,
                      "dictation is explained in every language")
     }
 

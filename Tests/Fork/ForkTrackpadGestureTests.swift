@@ -2121,7 +2121,7 @@ enum ForkTrackpadGestureTests {
                         && linked.contains("NSEvent.modifierFlags.contains(.command) { unlinked = true }"),
                      "Escape puts both windows back and Command unlinks them")
 
-        let all = AppLanguage.allCases.map(FeatureStrings.forkTrackpadGestures)
+        let all = AppLanguage.forkTranslated.map(FeatureStrings.forkTrackpadGestures)
         suite.expect(all.allSatisfy { !$0.linkedEnable.isEmpty && !$0.linkedCaption.isEmpty }
                         && Set(all.map(\.linkedCaption)).count >= 14,
                      "linked windows strings exist and are translated in every language")
@@ -2233,7 +2233,7 @@ enum ForkTrackpadGestureTests {
                         && ForkTrackpadGestureTitle.title(of: .quitApp, text: text, layoutText: layoutText)
                         == text.actionQuitApp,
                      "a gesture shows its placement's own name, or its own when it has none")
-        let all = AppLanguage.allCases.map(FeatureStrings.forkTrackpadGestures)
+        let all = AppLanguage.forkTranslated.map(FeatureStrings.forkTrackpadGestures)
         let names = all.map { strings in
             Action.allCases.map { ForkTrackpadGestureTitle.title(of: $0, text: strings,
                                                                    layoutText: layoutText) }
@@ -2356,7 +2356,7 @@ enum ForkTrackpadGestureTests {
                         && advanced.contains("Button(text.resetDefaults, action: resetAdvanced)"),
                      "the advanced settings fold away, with every tuned value and a way back")
 
-        let all = AppLanguage.allCases.map(FeatureStrings.forkTrackpadGestures)
+        let all = AppLanguage.forkTranslated.map(FeatureStrings.forkTrackpadGestures)
         suite.expect(all.allSatisfy { !$0.centerSizeTitle.isEmpty && !$0.sizeSmall.isEmpty && !$0.moreSensitive.isEmpty
                                         && !$0.hapticsDetail.isEmpty && $0.sizeSmall != $0.sizeLarge
                                         && $0.lessSensitive != $0.moreSensitive && $0.shorter != $0.longer
@@ -2389,7 +2389,7 @@ enum ForkTrackpadGestureTests {
         suite.expect(ForkTrackpadGestureTitle.title(of: .emptyTrash, text: text,
                                                       layoutText: FeatureStrings.windowLayout(.fr))
                         == "Vider la Corbeille"
-                        && Set(AppLanguage.allCases.map { FeatureStrings.forkTrackpadGestures($0).actionEmptyTrash }).count >= 13,
+                        && Set(AppLanguage.forkTranslated.map { FeatureStrings.forkTrackpadGestures($0).actionEmptyTrash }).count >= 13,
                      "emptying the Trash is named in every language")
 
         let tap = sourceCode("Sources/Vorssaint/Fork/Gestures/ForkTrackpadGestureService.swift")
@@ -2529,7 +2529,7 @@ enum ForkTrackpadGestureTests {
                         == "Rouvrir la fenêtre réduite"
                         && ForkTrackpadGestureTitle.title(of: .closeMinimizedWindow, text: text, layoutText: layoutText)
                         == "Fermer la fenêtre réduite"
-                        && Set(AppLanguage.allCases.map { FeatureStrings.forkTrackpadGestures($0).actionCloseMinimizedWindow }).count >= 13,
+                        && Set(AppLanguage.forkTranslated.map { FeatureStrings.forkTrackpadGestures($0).actionCloseMinimizedWindow }).count >= 13,
                      "the Dock window gestures are named in every language")
 
         let tap = sourceCode("Sources/Vorssaint/Fork/Gestures/ForkTrackpadGestureService.swift")
@@ -2733,7 +2733,7 @@ enum ForkTrackpadGestureTests {
     }
 
     private static func strings(_ suite: TestSuite) {
-        let all = AppLanguage.allCases.map(FeatureStrings.forkTrackpadGestures)
+        let all = AppLanguage.forkTranslated.map(FeatureStrings.forkTrackpadGestures)
         suite.expect(all.count == 15
                         && all.allSatisfy { !$0.enable.isEmpty && !$0.caption.isEmpty },
                      "title bar gesture strings exist in every language")

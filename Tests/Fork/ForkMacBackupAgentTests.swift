@@ -1592,7 +1592,7 @@ enum ForkMacBackupAgentTests {
     }
 
     private static func strings(_ suite: TestSuite) {
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let text = ForkMacBackupAgentStrings.strings(language)
             let all = [text.keepAwakeReason, text.appOnly, text.needsApproval, text.development]
             suite.expect(all.allSatisfy { !$0.isEmpty } && text.appOnly.contains("%@") && text.needsApproval.contains("%@")
@@ -1738,7 +1738,7 @@ enum ForkMacBackupAgentTests {
                      "the app's own runner, the old build, an older file or a dead process are no answer")
         suite.expect(ForkMacBackupAgentRepair.answerTimeout == 30, "the agent gets 30 s to answer")
 
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let text = ForkMacBackupAgentHealthStrings.strings(language)
             suite.expect([text.repairing, text.reauthorize, text.openLoginItems, text.partialMark].allSatisfy { !$0.isEmpty }
                             && text.line(.repairing) == text.repairing && text.line(.stoppedBySystem) == text.reauthorize

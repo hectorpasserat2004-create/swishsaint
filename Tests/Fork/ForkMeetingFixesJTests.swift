@@ -377,7 +377,7 @@ enum ForkMeetingFixesJTests {
         suite.expect(ForkMeetingDiscardOutcome.trashed.spokenAfterCancel(askedAgain: nil, strings: french)
                         == "Il a été mis à la Corbeille.",
                      "then, the folder gone: « Il a été mis à la Corbeille. », once")
-        let languages = AppLanguage.allCases.map(ForkMeetingStrings.strings)
+        let languages = AppLanguage.forkTranslated.map(ForkMeetingStrings.strings)
         let outcomes: [ForkMeetingDiscardOutcome] = [.trashed, .deleted, .kept]
         suite.expect(languages.allSatisfy { s in
                         outcomes.allSatisfy { outcome in
@@ -428,7 +428,7 @@ enum ForkMeetingFixesJTests {
                         == "Auto · Meet\u{00A0}: Toujours"
                         && ForkMeetingOfferText.undoLine(provider: nil, choseAlways: true, strings: french) == nil,
                      "the card: « Toujours pour Meet · Réglable dans Réunions », not « started on its own »")
-        let long = AppLanguage.allCases.filter { language in
+        let long = AppLanguage.forkTranslated.filter { language in
             ["Meet", "FaceTime", "Discord"].contains { name in
                 let line = ForkMeetingOfferText.undoLine(provider: name, choseAlways: false, strings: .strings(language)) ?? ""
                 return line.count > 28 || !line.contains(name)
@@ -497,7 +497,7 @@ enum ForkMeetingFixesJTests {
         suite.expect(ForkMeetingSharedText.detail(.diskLow(minutesLeft: 12), microphoneBuiltIn: true, strings: french)
                         == ForkMeetingNotice.diskLow(minutesLeft: 12).detail(french),
                      "any other notice keeps its line")
-        let all = AppLanguage.allCases.map(ForkMeetingStrings.strings)
+        let all = AppLanguage.forkTranslated.map(ForkMeetingStrings.strings)
         suite.expect(all.allSatisfy { !$0.microphoneExternal.isEmpty && $0.microphoneExternal != $0.microphoneBuiltIn
                                         && $0.microphoneExternal.count <= 28 },
                      "« external microphone » in every language, short")
@@ -526,7 +526,7 @@ enum ForkMeetingFixesJTests {
                      "Taiwan throws into the Trash, Hong Kong moves to it")
         suite.expect(s(.ptBR).voiceDiscarded.contains("Lixo") && s(.ptBR).pillStopCancels.contains("Lixo"),
                      "Brazil keeps macOS's « Lixo »")
-        let all = AppLanguage.allCases.map(ForkMeetingStrings.strings)
+        let all = AppLanguage.forkTranslated.map(ForkMeetingStrings.strings)
         suite.expect(all.allSatisfy { $0.noticeAskAgain("FaceTime").count <= 28 && $0.noticeAskAgain("Meet").contains("Meet")
                                         && $0.voiceAskAgain("Meet").contains("Meet") && !$0.voiceCancelled.isEmpty },
                      "the choice taken back fits the island and names the provider in every language")

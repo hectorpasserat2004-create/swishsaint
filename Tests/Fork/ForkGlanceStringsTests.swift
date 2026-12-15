@@ -46,7 +46,7 @@ enum ForkGlanceStringsTests {
     static func mirrorChecks<Strings>(_ suite: TestSuite, _ name: String, _ strings: (AppLanguage) -> Strings,
                                       island: [KeyPath<Strings, String>] = [], sameInFrench: Set<String> = [],
                                       untranslated: Set<String>? = nil, sample: String = "MacBook") {
-        let languages = AppLanguage.allCases
+        let languages = AppLanguage.forkTranslated
         suite.expect(languages.count == 15, "\(name) speaks the app's fifteen languages")
         let english = fields(strings(.enUS))
         let englishByLabel = Dictionary(english, uniquingKeysWith: { first, _ in first })
@@ -145,7 +145,7 @@ enum ForkGlanceStringsTests {
 
     // MARK: - This struct
 
-    private static let languages = AppLanguage.allCases
+    private static let languages = AppLanguage.forkTranslated
     private static let all = languages.map(ForkGlanceStrings.strings)
     private static let english = ForkGlanceStrings.strings(.enUS)
     private static let french = ForkGlanceStrings.strings(.fr)
