@@ -359,7 +359,7 @@ enum ForkCalendarAppointmentsTests {
     }
 
     private static func texts(_ suite: TestSuite) {
-        let languages = AppLanguage.allCases
+        let languages = AppLanguage.forkTranslated
         let all = languages.map(ForkCalendarAppointmentsStrings.strings)
         suite.expect(all.allSatisfy { fields($0).allSatisfy { !$0.1.isEmpty } }
                         && all.allSatisfy { Set(fields($0).map(\.0)) == Set(fields(.enUS).map(\.0)) },
@@ -410,8 +410,18 @@ enum ForkCalendarAppointmentsTests {
         block(path, "    private var card: some View {", after: scope)
     }
 
+    /// The card without its `if join != nil { video mark }` block.
+    private static func withoutJoinMark(_ lines: [String]) -> [String] {
+        guard let start = lines.firstIndex(where: { $0.trimmingCharacters(in: .whitespaces) == "if join != nil {" }),
+              let end = lines[start...].firstIndex(where: { $0.trimmingCharacters(in: .whitespaces) == "}" })
+        else { return lines }
+        return Array(lines[..<start] + lines[(end + 1)...])
+    }
+
     private static func mirror(_ suite: TestSuite) {
-        let official = card("Sources/Vorssaint/UI/Notch/NotchCalendarView.swift", after: "private struct NotchCalendarEventRow")
+        // The official join mark (beside the time) is the fork's call line.
+        let official = withoutJoinMark(card("Sources/Vorssaint/UI/Notch/NotchCalendarView.swift",
+                                            after: "private struct NotchCalendarEventRow"))
         let fork = card("Sources/Vorssaint/Fork/Notch/Calendar/ForkCalendarAppointmentRow.swift")
             .filter { !$0.contains("callLine(link)") }
         suite.expect(!official.isEmpty && official == fork,
@@ -421,7 +431,10 @@ enum ForkCalendarAppointmentsTests {
         // countdown's menu is the row's (`menuItems`).
         let officialBody = block("Sources/Vorssaint/UI/Notch/NotchCalendarView.swift", "    var body: some View {",
                                  after: "private struct NotchCalendarEventRow")
-            .filter { !$0.contains("NotchCountdownChoice") }
+            // The official menu (Join, Calendar, countdown, the island's
+            // actions) is the row's `menuItems` and its context menu.
+            .filter { !$0.contains("NotchCountdownChoice") && !$0.contains("NotchCalendarEventMenu")
+                        && !$0.contains("openInCalendar: open))") }
             .map { $0.replacingOccurrences(of: "text.openCalendar", with: "openTitle") }
         var forkBody = block("Sources/Vorssaint/Fork/Notch/Calendar/ForkCalendarAppointmentRow.swift", "    var body: some View {",
                              after: "struct ForkCalendarAppointmentRow")[...]

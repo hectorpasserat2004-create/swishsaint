@@ -535,7 +535,12 @@ struct ForkMeetingIslandRow: View {
                 .allowsHitTesting(false)
         }
         .onHover { hovering = $0 }
-        .contextMenu { menuItems }
+        .contextMenu {
+            menuItems
+            // The island's own actions, as every official row with a menu.
+            Divider()
+            NotchIslandContextMenu()
+        }
     }
 
     // MARK: Closed

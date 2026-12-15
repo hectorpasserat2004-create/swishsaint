@@ -404,7 +404,12 @@ struct ForkNotchDictationsView: View {
                 .allowsHitTesting(false)
             }
             .clipped()
-            .contextMenu { actions(record) }
+            .contextMenu {
+                actions(record)
+                // The island's own actions, as every official row with a menu.
+                Divider()
+                NotchIslandContextMenu()
+            }
             .accessibilityActions {
                 // Paste only where the app may type, as the card's menu offers it.
                 if !record.text.isEmpty {

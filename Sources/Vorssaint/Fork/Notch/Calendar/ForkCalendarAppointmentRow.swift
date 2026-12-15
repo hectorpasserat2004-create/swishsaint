@@ -47,7 +47,9 @@ private struct ForkCalendarRowChoice: ViewModifier {
 /// official card does.
 ///
 /// Mirrors `NotchCalendarEventRow` in `UI/Notch/NotchCalendarView.swift`:
-/// look at both after an official change to the card.
+/// look at both after an official change to the card. The official card's
+/// own join (a video mark beside the time, Join in its menu, since v3.4.6)
+/// is this row's call line, Join and Copy Link.
 struct ForkCalendarAppointmentRow: View {
     let event: NotchCalendarEvent
     let day: Date
@@ -88,7 +90,12 @@ struct ForkCalendarAppointmentRow: View {
                         .padding([.trailing, .bottom], 10)
                 }
             }
-            .contextMenu { menuItems }
+            .contextMenu {
+                menuItems
+                // The island's own actions, as every official row with a menu.
+                Divider()
+                NotchIslandContextMenu()
+            }
     }
 
     private func open() {
