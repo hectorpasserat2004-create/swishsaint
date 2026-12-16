@@ -12,7 +12,7 @@ enum ForkMeetingSettingsTests {
         texts(suite)
     }
 
-    private static let languages = AppLanguage.allCases
+    private static let languages = AppLanguage.forkTranslated
 
     private static func shortcut(_ suite: TestSuite) {
         let combination = GlobalShortcut(keyCode: 15, modifiers: [.control, .option, .command])

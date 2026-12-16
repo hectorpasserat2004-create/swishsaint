@@ -72,7 +72,7 @@ enum ForkMeetingOfferH2Tests {
         let unnamed = ForkMeetingOfferText.heading(meet(name: nil), seenInShares: true, strings: french)
         suite.expect(unnamed.title == "Google Meet" && unnamed.subtitle == "Nom masqué pour les partages",
                      "a meeting named after its code hides the code too")
-        let fits = AppLanguage.allCases.map(ForkMeetingStrings.strings).allSatisfy {
+        let fits = AppLanguage.forkTranslated.map(ForkMeetingStrings.strings).allSatisfy {
             !$0.offerNameHidden.isEmpty && $0.offerNameHidden.count <= 28
         }
         suite.expect(fits, "the hidden name's line fits in 28 characters in every language")
@@ -138,7 +138,7 @@ enum ForkMeetingOfferH2Tests {
                         && !ForkMeetingOfferTiming.pillStopCancels(undoUntil: at(6), now: at(6))
                         && !ForkMeetingOfferTiming.pillStopCancels(undoUntil: nil, now: at(3)),
                      "the pill's stop cancels while « Annuler » runs, and stops once it is over")
-        let labels = AppLanguage.allCases.map(ForkMeetingStrings.strings)
+        let labels = AppLanguage.forkTranslated.map(ForkMeetingStrings.strings)
         suite.expect(labels.allSatisfy { !$0.pillStopCancels.isEmpty && $0.pillStopCancels != $0.pillStop },
                      "the pill's stop says it cancels, in every language")
     }
@@ -205,7 +205,7 @@ enum ForkMeetingOfferH2Tests {
                         && ForkMeetingDiscardOutcome.kept.spoken(french).contains("il reste avec vos réunions"),
                      "a folder that stayed is never said deleted, on the screen or to VoiceOver")
         let outcomes: [ForkMeetingDiscardOutcome] = [.trashed, .deleted, .kept]
-        let languages = AppLanguage.allCases.map(ForkMeetingStrings.strings)
+        let languages = AppLanguage.forkTranslated.map(ForkMeetingStrings.strings)
         suite.expect(languages.allSatisfy { s in
                         let titles = outcomes.map { ForkMeetingNotice.discarded($0).title(s) }
                         let voices = outcomes.map { $0.spoken(s) }
@@ -226,7 +226,7 @@ enum ForkMeetingOfferH2Tests {
         let copied = ForkMeetingNotice.announcementCopied
         suite.expect(copied.title(french) == "Annonce copiée" && copied.detail(french) == "À coller dans la discussion",
                      "« Copier l’annonce » shows a short notice, not only VoiceOver")
-        let languages = AppLanguage.allCases.map(ForkMeetingStrings.strings)
+        let languages = AppLanguage.forkTranslated.map(ForkMeetingStrings.strings)
         suite.expect(languages.allSatisfy { s in
                         [copied.title(s), copied.detail(s) ?? ""].allSatisfy { !$0.isEmpty && $0.count <= 28 }
                      },
@@ -238,7 +238,7 @@ enum ForkMeetingOfferH2Tests {
     private static func undoCardWords(_ suite: TestSuite) {
         suite.expect(french.undoAutoStarted("Meet") == "Auto · Meet\u{00A0}: Toujours",
                      "« Auto · Meet : Toujours », short enough for « FaceTime » too")
-        suite.expect(AppLanguage.allCases.map(ForkMeetingStrings.strings).allSatisfy { $0.undoAutoStarted("Meet").contains("Meet") },
+        suite.expect(AppLanguage.forkTranslated.map(ForkMeetingStrings.strings).allSatisfy { $0.undoAutoStarted("Meet").contains("Meet") },
                      "every language names the provider")
     }
 

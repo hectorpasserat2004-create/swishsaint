@@ -139,7 +139,7 @@ enum ForkMeetingServiceTests {
         suite.expect(Support.filmed(target: .window, appName: "  ", noWindowToFilm: false, strings: en) == en.filmedWindowUnnamed,
                      "a window whose app has no name is still said to be a window")
         var tooLong: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let strings = ForkMeetingStrings.strings(language)
             for text in [strings.filmedWindow("Chrome"), strings.filmedWindowUnnamed, strings.filmedDisplay,
                          strings.filmedNoWindow, strings.pillFilmTheWindow, strings.failMasterHidden]
@@ -217,7 +217,7 @@ enum ForkMeetingServiceTests {
         let effects = machine.handle(.captureStarted(ForkMeetingToken(value: 1), folder: folder), now: t0)
         suite.expect(effects.contains(.announce(.startedWithoutMicrophone)) && !effects.contains(.announce(.started)),
                      "VoiceOver hears at the start that the microphone is left out, in one sentence")
-        let all = AppLanguage.allCases.map(ForkMeetingStrings.strings)
+        let all = AppLanguage.forkTranslated.map(ForkMeetingStrings.strings)
         suite.expect(all.allSatisfy { strings in
                         ForkMeetingAnnouncement.startedWithoutMicrophone.text(strings) != strings.voiceStarted
                             && !strings.voicePictureFrozen.isEmpty

@@ -751,7 +751,7 @@ enum ForkMeetingBehaviorTests {
     // MARK: - Texts
 
     private static func largeNumbers(_ suite: TestSuite) {
-        let languages = AppLanguage.allCases
+        let languages = AppLanguage.forkTranslated
         let maxMinutes = ForkMeetingQuality.allCases.map {
             ForkMeetingDisk.minutesLeft(freeBytes: ForkMeetingDisk.warningFreeBytes - 1, quality: $0)
         }.max() ?? 0

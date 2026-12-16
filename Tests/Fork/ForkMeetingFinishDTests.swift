@@ -370,7 +370,7 @@ enum ForkMeetingFinishDTests {
                         == "Meeting started: Point hebdo. Do you want to record it?",
                      "the offer back says it started, and VoiceOver with its name")
         var tooLong: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let s = ForkMeetingStrings.strings(language)
             for short in [s.nudgeTitle, ForkMeetingLookbackText.kept(since: at(0), now: at(299), strings: s)]
             where short.count > 28 { tooLong.append("\(language.rawValue): \(short)") }
@@ -532,7 +532,7 @@ enum ForkMeetingFinishDTests {
                         && ForkMeetingLookbackText.spokenKept(since: at(0), now: at(4_000), strings: english, language: .enUS)
                         .contains("5"),
                      "VoiceOver reads the kept time in its words (\(spoken)), never more than 5 minutes")
-        suite.expect(AppLanguage.allCases.allSatisfy { language in
+        suite.expect(AppLanguage.forkTranslated.allSatisfy { language in
                         let s = ForkMeetingStrings.strings(language)
                         return !ForkMeetingLookbackText.spokenKept(since: at(0), now: at(252), strings: s, language: language)
                             .isEmpty
@@ -555,7 +555,7 @@ enum ForkMeetingFinishDTests {
         suite.expect(ForkMeetingListenPlan.Facts().offersShown && ForkMeetingNotifyEvent.isOn(.offers, defaults: freshDefaults()),
                      "the offers' word is on by default, and so the nudge")
         var wrong: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let s = ForkMeetingStrings.strings(language)
             if s.nudgeOffersOff.isEmpty || !s.nudgeOffersOff.contains(s.notifyTitle) { wrong.append(language.rawValue) }
         }
@@ -656,7 +656,7 @@ enum ForkMeetingFinishDTests {
                         == ForkMeetingLookbackText.soundOnly(seconds: 252, strings: english),
                      "without picture the detail says the first minutes come from before the click; a video's still says sound only")
         var wrong: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let s = ForkMeetingStrings.strings(language)
             let one = ForkMeetingLookbackText.opening(seconds: 30, audioOnly: true, strings: s)
             let four = ForkMeetingLookbackText.opening(seconds: 252, audioOnly: true, strings: s)

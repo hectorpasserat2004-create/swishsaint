@@ -396,7 +396,7 @@ enum ForkMeetingW2FTests {
     private static func texts(_ suite: TestSuite) {
         var tooLong: [String] = []
         var broken: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let s = ForkMeetingStrings.strings(language)
             let short = [s.offerLater, s.offerStartIn(minutes: 15), s.offerWhenever, s.offerStartsIn("14:59"),
                          s.offerStartNow, s.offerCancelStart, ForkMeetingNotice.notOffered.title(s)]
@@ -421,7 +421,7 @@ enum ForkMeetingW2FTests {
                         == "Plus proposé pour cet appel. Vous pouvez encore l’enregistrer depuis l’île ou la barre de commandes.",
                      "VoiceOver hears the title, then the line")
         var cut: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let s = ForkMeetingStrings.strings(language)
             if !s.lookbackCaption.contains("✕") { cut.append(language.rawValue + " (no ✕)") }
         }

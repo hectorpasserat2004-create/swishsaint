@@ -601,12 +601,12 @@ enum ForkMacBackupCoreTests {
 
     private static func strings(_ suite: TestSuite) {
         let english = Dictionary(uniqueKeysWithValues: fields(.enUS))
-        suite.expect(AppLanguage.allCases.count == 15 && english.count > 100, "fifteen languages, every shared word")
+        suite.expect(AppLanguage.forkTranslated.count == 15 && english.count > 100, "fifteen languages, every shared word")
         var empty: [String] = []
         var untranslated: [String] = []
         var wrongPlaceholders: [String] = []
         var tooLong: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             for (label, value) in fields(.strings(language)) {
                 let tag = "\(language.rawValue).\(label)"
                 if value.trimmingCharacters(in: .whitespaces).isEmpty { empty.append(tag) }
@@ -622,7 +622,7 @@ enum ForkMacBackupCoreTests {
         suite.expect(untranslated.isEmpty, "every word is really translated: \(untranslated)")
         suite.expect(wrongPlaceholders.isEmpty, "every translation keeps its placeholders: \(wrongPlaceholders)")
         suite.expect(tooLong.isEmpty, "every island word fits in 28 characters: \(tooLong)")
-        suite.expect(Set(AppLanguage.allCases.map { ForkMacBackupStrings.strings($0).fixChain }).count >= 14,
+        suite.expect(Set(AppLanguage.forkTranslated.map { ForkMacBackupStrings.strings($0).fixChain }).count >= 14,
                      "each language has its own sentences (Taiwan's and Hong Kong's Chinese may share one)")
 
         var typography: [String] = []
@@ -652,7 +652,7 @@ enum ForkMacBackupCoreTests {
     private static func headlines(_ suite: TestSuite) {
         var tooLong: [String] = []
         var untranslatedTitles: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let text = ForkMacBackupStrings.strings(language)
             let locale = locale(language.rawValue, twelveHour: true)
             for scenario in ForkMacBackupPresentation.Scenario.allCases {

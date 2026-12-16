@@ -18,7 +18,7 @@ enum ForkMeetingLibraryEffectsTests {
 
     private static let english = ForkMeetingStrings.strings(.enUS)
     private static let french = ForkMeetingStrings.strings(.fr)
-    private static let languages = AppLanguage.allCases
+    private static let languages = AppLanguage.forkTranslated
 
     private static let paris: Calendar = {
         var calendar = Calendar(identifier: .gregorian)

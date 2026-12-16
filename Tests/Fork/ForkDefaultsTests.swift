@@ -215,17 +215,30 @@ enum ForkDefaultsTests {
     }
 
     private static func strings(_ suite: TestSuite) {
-        let extras = AppLanguage.allCases.map(ForkExtrasStrings.strings)
-        let updates = AppLanguage.allCases.map(ForkUpdateStrings.strings)
+        let extras = AppLanguage.forkTranslated.map(ForkExtrasStrings.strings)
+        let updates = AppLanguage.forkTranslated.map(ForkUpdateStrings.strings)
         func filled(_ value: Any) -> Bool {
             Mirror(reflecting: value).children.allSatisfy { ($0.value as? String)?.isEmpty == false }
         }
         suite.expect(extras.allSatisfy(filled) && updates.allSatisfy(filled),
                      "every Extras and update text exists in every language")
-        suite.expect(Set(AppLanguage.allCases.map { ForkExtrasStrings.strings($0).aboutBody }).count
-                        >= AppLanguage.allCases.count - 1,
+        suite.expect(Set(AppLanguage.forkTranslated.map { ForkExtrasStrings.strings($0).aboutBody }).count
+                        >= AppLanguage.forkTranslated.count - 1,
                      "the about text is translated (only the two Chinese scripts of Taiwan and Hong Kong may share one)")
         suite.expect(extras.allSatisfy { $0.aboutBody.contains("Vorssaint") },
                      "every language credits Vorssaint")
+        // The official app's languages the fork does not translate yet answer
+        // with their closest translated one, never with nothing.
+        suite.expect(AppLanguage.forkUntranslated.allSatisfy { AppLanguage.forkTranslated.contains($0.forkFallback) }
+                        && AppLanguage.forkTranslated.count + AppLanguage.forkUntranslated.count == AppLanguage.allCases.count
+                        && AppLanguage.forkTranslated.allSatisfy { $0.forkFallback == $0 },
+                     "every language is either translated by the fork or falls back to one that is")
+        suite.expect(AppLanguage.cs.forkFallback == .sk && AppLanguage.ca.forkFallback == .es && AppLanguage.nl.forkFallback == .enUS,
+                     "Czech reads Slovak, Catalan Spanish, Dutch English")
+        suite.expect(AppLanguage.forkUntranslated.allSatisfy {
+                        ForkExtrasStrings.strings($0).aboutBody == ForkExtrasStrings.strings($0.forkFallback).aboutBody
+                            && ForkUpdateStrings.strings($0).availableTitle == ForkUpdateStrings.strings($0.forkFallback).availableTitle
+                     },
+                     "an untranslated language shows its fallback's texts")
     }
 }

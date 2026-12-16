@@ -473,7 +473,7 @@ enum ForkMeetingFixesH1Tests {
         suite.expect(ForkMeetingNotice.alwaysChosen("Meet").title(french) == "Toujours pour Meet"
                         && ForkMeetingNotice.alwaysChosen("Meet").detail(french) == "Réglable dans Réunions",
                      "« Toujours pour Meet · Réglable dans Réunions »")
-        let long = AppLanguage.allCases.filter { ForkMeetingNotice.alwaysChosen("FaceTime").title(.strings($0)).count > 28 }
+        let long = AppLanguage.forkTranslated.filter { ForkMeetingNotice.alwaysChosen("FaceTime").title(.strings($0)).count > 28 }
         suite.expect(long.isEmpty, "28 characters at most in every language: \(long)")
         chosen.send(.captureStarted(token1, folder: folder), 3)
         chosen.send(.cancelAutoStart, 5)
@@ -587,7 +587,7 @@ enum ForkMeetingFixesH1Tests {
     }
 
     private static func pageText(_ suite: TestSuite) {
-        let all = AppLanguage.allCases.map(ForkMeetingStrings.strings)
+        let all = AppLanguage.forkTranslated.map(ForkMeetingStrings.strings)
         suite.expect(all.allSatisfy { $0.detectionLookalike.contains("Google Meet") }
                         && Set(all.map(\.detectionLookalike)).count >= 14,
                      "every language says a page copying a Meet title could be offered")

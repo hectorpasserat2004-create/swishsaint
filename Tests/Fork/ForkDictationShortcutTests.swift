@@ -195,14 +195,14 @@ enum ForkDictationShortcutTests {
         suite.expect(ForkDictationEngineKind.allCases.allSatisfy { $0.setting.localModel ?? .apple == $0 },
                      "each engine has its own setting")
 
-        let names = AppLanguage.allCases.map { ForkDictationStrings.strings($0) }
+        let names = AppLanguage.forkTranslated.map { ForkDictationStrings.strings($0) }
         suite.expect(names.allSatisfy { text in
                         ForkDictationModelStrings.option(for: .cohere, text: text).contains("Cohere Nano")
                             && ForkDictationModelStrings.option(for: .parakeetUltra, text: text).contains("Parakeet Ultra")
                      },
                      "every language names the new models in its engine options")
-        suite.expect(Set(AppLanguage.allCases.map { ForkDictationModelStrings.strings($0).modelsTitle }).count
-                        == AppLanguage.allCases.count,
+        suite.expect(Set(AppLanguage.forkTranslated.map { ForkDictationModelStrings.strings($0).modelsTitle }).count
+                        == AppLanguage.forkTranslated.count,
                      "the models list is translated in every language")
 
         let specs = [ForkSpeechModelSpec.parakeetV3, .parakeetUltra, .cohereNano]
@@ -260,7 +260,7 @@ enum ForkDictationShortcutTests {
     }
 
     private static func failures(_ suite: TestSuite) {
-        let strings = AppLanguage.allCases.map(ForkDictationStrings.strings)
+        let strings = AppLanguage.forkTranslated.map(ForkDictationStrings.strings)
         for s in strings {
             for failure in ForkDictationFailure.all {
                 suite.expect(!failure.summary(s).isEmpty && !failure.remedy(s).isEmpty,

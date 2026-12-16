@@ -139,7 +139,7 @@ enum ForkMeetingIslandTests {
     private static func texts(_ suite: TestSuite) {
         var tooLong: [String] = []
         var placeholders: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let strings = ForkMeetingStrings.strings(language)
             for text in [strings.cardMark, strings.cardMarked, strings.cardMarkHelp, strings.pauseRecording,
                          strings.resumeRecording, strings.stopRecording, strings.untitledMeeting] where text.count > 28 {

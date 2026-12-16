@@ -29,7 +29,7 @@ enum ForkMeetingFinishTests {
                      "the card's \"Marked\" lasts as long as a second press would be the same moment")
         suite.expect(ForkMeetingMarkers.showsNotice(liveCardShown: false) && !ForkMeetingMarkers.showsNotice(liveCardShown: true),
                      "a marker's notice shows, except while the live card is up to say it itself")
-        let strings = AppLanguage.allCases.map { ForkMeetingStrings.strings($0) }
+        let strings = AppLanguage.forkTranslated.map { ForkMeetingStrings.strings($0) }
         suite.expect(strings.allSatisfy { $0.voiceMarked("00:12:03").contains("00:12:03") },
                      "VoiceOver hears the time marked, in every language")
     }
@@ -50,7 +50,7 @@ enum ForkMeetingFinishTests {
         context.target = .display
         context.canSwitchTarget = false
         suite.expect(!context.offersTargetSwitch, "nor does a display filmed without a window to come back to")
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let text = ForkMeetingStrings.strings(language)
             let filmed = ForkMeetingServiceSupport.filmed(target: .audioOnly, appName: "Zoom", noWindowToFilm: false, strings: text)
             if filmed != text.soundOnly

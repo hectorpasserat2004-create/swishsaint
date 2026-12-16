@@ -175,7 +175,7 @@ enum ForkTrackpadEdgeSliderTests {
     }
 
     private static func strings(_ suite: TestSuite) {
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let text = ForkTrackpadEdgeSliderStrings.strings(language)
             let all = Mirror(reflecting: text).children.compactMap { $0.value as? String }
             suite.expect(all.allSatisfy { !$0.isEmpty && !$0.contains("\u{2014}") },

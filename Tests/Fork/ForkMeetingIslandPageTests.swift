@@ -220,7 +220,7 @@ enum ForkMeetingIslandPageTests {
     }
 
     private static func texts(_ suite: TestSuite) {
-        let languages = AppLanguage.allCases
+        let languages = AppLanguage.forkTranslated
         let all = languages.map(ForkMeetingIslandStrings.strings)
         suite.expect(all.allSatisfy { fields($0).allSatisfy { !$0.1.isEmpty } }
                         && all.allSatisfy { Set(fields($0).map(\.0)) == Set(fields(.enUS).map(\.0)) },

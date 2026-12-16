@@ -193,7 +193,7 @@ enum ForkTranscribeTests {
 
     private static func strings(_ suite: TestSuite) {
         let reference = mirror(ForkTranscribeStrings.enUS)
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let text = mirror(ForkTranscribeStrings.strings(language))
             let empty = text.filter { $0.value.trimmingCharacters(in: .whitespaces).isEmpty && $0.label != "separator" }
             suite.expect(empty.isEmpty, "\(language): no empty text (\(empty.map(\.label)))")
@@ -309,7 +309,7 @@ enum ForkTranscribeTests {
         let reference = Mirror(reflecting: ForkTranscribeRemoteStrings.enUS).children.compactMap { child in
             (child.value as? String).map { (child.label ?? "", $0) }
         }
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let text = Mirror(reflecting: ForkTranscribeRemoteStrings.strings(language)).children.compactMap { child in
                 (child.value as? String).map { (child.label ?? "", $0) }
             }

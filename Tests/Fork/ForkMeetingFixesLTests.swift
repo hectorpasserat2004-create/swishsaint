@@ -341,7 +341,7 @@ enum ForkMeetingFixesLTests {
                                                  sound: .app, soundApp: "Teams", microphone: .named("AirPods"),
                                                  strings: english)
         suite.expect(whole.hasPrefix("Whole screen"), "and « Whole screen » without one: \(whole)")
-        let missing = AppLanguage.allCases.filter {
+        let missing = AppLanguage.forkTranslated.filter {
             let text = ForkMeetingStrings.strings($0).offerMainWindow("Teams")
             return !text.hasPrefix("Teams") || text == "Teams" || text.contains("%")
         }
@@ -412,7 +412,7 @@ enum ForkMeetingFixesLTests {
                         == "Teams, Webex and Discord: recorded on their own 15 s into the call. Zoom and Slack: once their meeting window opens, otherwise offered."
                         && ForkMeetingStrings.strings(.fr).detectionAlwaysDelay
                             == "Teams, Webex et Discord\u{00A0}: enregistrés seuls 15\u{00A0}s après le début de l’appel. Zoom et Slack\u{00A0}: dès que leur fenêtre de réunion s’ouvre, sinon proposés."
-                        && AppLanguage.allCases.allSatisfy { language in
+                        && AppLanguage.forkTranslated.allSatisfy { language in
                             let text = ForkMeetingStrings.strings(language).detectionAlwaysDelay
                             return ["Teams", "Webex", "Discord", "Zoom", "Slack", "15"].allSatisfy(text.contains)
                         },
@@ -491,7 +491,7 @@ enum ForkMeetingFixesLTests {
                             == "Reconnaît vos appels dans les apps Zoom, Teams, Slack, FaceTime, Webex et Discord, et dans un navigateur sur Google Meet, Zoom, Teams, Whereby et Jitsi Meet, même derrière d’autres fenêtres ou sur un autre bureau, et propose de les enregistrer.",
                      "the page says which apps, and which calls in a browser, are recognized")
         let names = ["Zoom", "Teams", "Slack", "FaceTime", "Webex", "Discord", "Google Meet", "Whereby", "Jitsi Meet"]
-        let short = AppLanguage.allCases.filter { language in
+        let short = AppLanguage.forkTranslated.filter { language in
             let caption = s(language).detectionCaption
             return !names.allSatisfy(caption.contains) || caption.components(separatedBy: "Zoom").count != 3
                 || caption.components(separatedBy: "Teams").count != 3

@@ -89,10 +89,10 @@ enum ForkImmichTests {
     }
 
     private static func strings(_ suite: TestSuite) {
-        let all = AppLanguage.allCases.map(ForkImmichStrings.strings)
+        let all = AppLanguage.forkTranslated.map(ForkImmichStrings.strings)
         suite.expect(all.allSatisfy { !$0.caption.isEmpty && !$0.driveTip.isEmpty && $0.testDone(200).contains("200") },
                      "Immich and the Google Drive hint are said in every language")
-        suite.expect(AppLanguage.allCases.allSatisfy { !ForkMeetingStrings.strings($0).exportFailNoVideo.isEmpty },
+        suite.expect(AppLanguage.forkTranslated.allSatisfy { !ForkMeetingStrings.strings($0).exportFailNoVideo.isEmpty },
                      "a meeting without video is explained in every language")
     }
 }

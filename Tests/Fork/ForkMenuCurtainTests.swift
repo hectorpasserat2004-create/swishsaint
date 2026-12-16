@@ -118,7 +118,7 @@ enum ForkMenuCurtainTests {
     }
 
     private static func strings(_ suite: TestSuite) {
-        let all = AppLanguage.allCases.map(ForkMenuCurtainStrings.strings)
+        let all = AppLanguage.forkTranslated.map(ForkMenuCurtainStrings.strings)
         suite.expect(all.allSatisfy { strings in
             Mirror(reflecting: strings).children.allSatisfy {
                 guard let value = $0.value as? String else { return false }
@@ -127,7 +127,7 @@ enum ForkMenuCurtainTests {
         }, "every Curtain text exists in every language, without an em dash")
         suite.expect(all.allSatisfy { $0.rehide(5).contains("5") && $0.rehide(0) == $0.rehideNever && $0.rehide(60) == $0.rehideMinute },
                      "the delays read in every language")
-        suite.expect(Set(all.map(\.howToBody)).count >= AppLanguage.allCases.count - 1,
+        suite.expect(Set(all.map(\.howToBody)).count >= AppLanguage.forkTranslated.count - 1,
                      "Curtain is translated (only the two Chinese scripts of Taiwan and Hong Kong may share a text)")
     }
 

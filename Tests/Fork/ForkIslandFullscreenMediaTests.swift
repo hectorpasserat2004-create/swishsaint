@@ -93,7 +93,7 @@ enum ForkIslandFullscreenMediaTests {
     }
 
     private static func texts(_ suite: TestSuite) {
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let text = ForkIslandFullscreenMediaStrings.strings(language)
             suite.expect(!text.title.isEmpty && !text.caption.isEmpty && text.title.count <= 70,
                          "\(language.rawValue): the setting is written, its title short")

@@ -127,7 +127,7 @@ enum ForkMeetingDetectionEffectsTests {
     }
 
     private static func pageTexts(_ suite: TestSuite) {
-        let all = AppLanguage.allCases.map(ForkMeetingStrings.strings)
+        let all = AppLanguage.forkTranslated.map(ForkMeetingStrings.strings)
         suite.expect(all.allSatisfy { strings in
                         Set([strings.policyAsk, strings.policyAlways, strings.policyNever]).count == 3
                             && Set([strings.policyAskCaption, strings.policyAlwaysCaption, strings.policyNeverCaption]).count == 3

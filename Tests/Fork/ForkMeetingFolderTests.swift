@@ -219,7 +219,7 @@ enum ForkMeetingFolderTests {
                      "a chosen folder is used as it is, whatever the language")
         let tilde = ForkMeetingFolder.root(stored: "~/Calls", movies: movies, strings: french)
         suite.expect(tilde.url.path.hasSuffix("/Calls") && !tilde.url.path.hasPrefix("~"), "a path with a tilde is expanded")
-        let names = AppLanguage.allCases.map { ForkMeetingStrings.strings($0).folderName }
+        let names = AppLanguage.forkTranslated.map { ForkMeetingStrings.strings($0).folderName }
         suite.expect(names.allSatisfy { ForkMeetingFolder.sanitized($0) == $0 && ForkMeetingFolder.units($0) < 64 },
                      "the default folder's name is a valid file name in every language")
         suite.expect(ForkMeetingFolder.displayTitle(nil, strings: french) == "Réunion"

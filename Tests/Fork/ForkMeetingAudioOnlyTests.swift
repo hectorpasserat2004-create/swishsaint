@@ -22,7 +22,7 @@ enum ForkMeetingAudioOnlyTests {
     typealias Machine = ForkMeetingMachine
 
     private static let english = ForkMeetingStrings.strings(.enUS)
-    private static let languages = AppLanguage.allCases
+    private static let languages = AppLanguage.forkTranslated
     private static let id = UUID(uuidString: "6F1C2A3B-4D5E-4F60-8172-93A4B5C6D7E8") ?? UUID()
     private static let start = Date(timeIntervalSince1970: 1_792_310_531) // 2026-10-18T08:02:11Z
     private static let name = "2026-10-18 10h02 — Weekly sync"

@@ -39,6 +39,7 @@ struct ForkTrackpadEdgeSliderStrings {
         case .zhHans: return .zhHans
         case .zhTW: return .zhTW
         case .zhHK: return .zhHK
+        case .nl, .cs, .ca: return strings(language.forkFallback)
         case .uk: return .uk
         }
     }

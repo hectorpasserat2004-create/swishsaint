@@ -145,7 +145,7 @@ enum ForkMeetingLiveTests {
                      "a saved meeting says its length, then its size: \(english)")
         suite.expect(ForkMeetingLiveText.savedDetail(seconds: 12, bytes: nil, language: .enUS).hasPrefix("1"),
                      "a meeting under a minute reads one minute, never zero")
-        let long = AppLanguage.allCases.map {
+        let long = AppLanguage.forkTranslated.map {
             ForkMeetingLiveText.savedDetail(seconds: 3 * 3600 + 12 * 60, bytes: 1_800_000_000, language: $0)
         }
         suite.expect(long.allSatisfy { $0.count <= 28 && $0.contains("3") && $0.contains("12") },

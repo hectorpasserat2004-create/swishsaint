@@ -387,7 +387,7 @@ enum ForkMeetingTranscriptTests {
 
     private static func strings(_ suite: TestSuite) {
         var tooLong: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let text = ForkMeetingStrings.strings(language)
             for short in [text.noticeTranscriptReady, text.noticeTranscriptFailed, text.actionTranscribe,
                           text.actionOpenTranscript, text.actionRetranscribe, text.transcriptInstall,
@@ -397,7 +397,7 @@ enum ForkMeetingTranscriptTests {
             }
         }
         suite.expect(tooLong.isEmpty, "the transcript's notices and buttons fit in 28 characters: \(tooLong)")
-        let all = AppLanguage.allCases.map(ForkMeetingStrings.strings)
+        let all = AppLanguage.forkTranslated.map(ForkMeetingStrings.strings)
         suite.expect(all.allSatisfy { $0.transcriptLanguages(25).contains("25") && $0.transcriptWords(12).contains("12")
                                       && $0.transcriptMeLabel != $0.transcriptOthersLabel },
                      "every language says Parakeet's languages, the words, and tells the two sides apart")

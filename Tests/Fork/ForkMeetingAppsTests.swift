@@ -662,7 +662,7 @@ enum ForkMeetingAppsTests {
                      "before macOS 14.4 only Google Meet and Zoom are recognized, by their titles")
         suite.expect(rows.filter(\.recordsWholeMac).map(\.id) == ["facetime"], "FaceTime's row says the whole Mac is recorded")
         var tooLong: [String] = []
-        for language in AppLanguage.allCases {
+        for language in AppLanguage.forkTranslated {
             let strings = ForkMeetingStrings.strings(language)
             if strings.detectionUnavailable.count > 28 { tooLong.append(language.rawValue) }
         }

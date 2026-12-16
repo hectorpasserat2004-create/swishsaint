@@ -14,7 +14,7 @@ enum ForkMeetingStringsTests {
         trash(suite)
     }
 
-    private static let languages = AppLanguage.allCases
+    private static let languages = AppLanguage.forkTranslated
     private static let allStrings = languages.map(ForkMeetingStrings.strings)
 
     private static func fields(_ strings: ForkMeetingStrings) -> [(String, String)] {
