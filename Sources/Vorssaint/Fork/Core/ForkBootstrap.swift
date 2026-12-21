@@ -26,6 +26,7 @@ enum ForkBootstrap {
         ForkMacBackupApp.start()
         ForkGlanceIsland.start()
         ForkPullRequestSection.start()
+        ForkServerSection.start()
         ForkGlanceWindowIndex.start()
         ForkGlance.start()
         ForkTranscribeQueue.shared.start()

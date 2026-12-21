@@ -98,6 +98,7 @@ struct NotchEditorStrings {
         case .macBackup: return NotchModule.macBackupHooks.summary() // FORK(notch-macbackups4)
         case .glance: return NotchModule.glanceHooks.summary() // FORK(notch-glance4)
         case .pullRequests: return NotchModule.pullRequestsHooks.summary() // FORK(notch-prs4)
+        case .homeServer: return NotchModule.homeServerHooks.summary() // FORK(notch-server4)
         }
     }
 }
