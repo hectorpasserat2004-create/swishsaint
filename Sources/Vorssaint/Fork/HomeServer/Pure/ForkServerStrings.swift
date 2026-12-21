@@ -42,6 +42,8 @@ struct ForkServerStrings {
     let noContainers: String
     let refresh: String
     let openFeatureSettings: String
+    let runningCount: String
+    let attentionCount: String
 
     static func strings(_ language: AppLanguage) -> ForkServerStrings {
         switch language {
@@ -98,7 +100,9 @@ struct ForkServerStrings {
         dockerMissing: "Docker isn’t installed",
         noContainers: "No containers",
         refresh: "Refresh",
-        openFeatureSettings: "Server Settings…")
+        openFeatureSettings: "Server Settings…",
+        runningCount: "%@ running",
+        attentionCount: "%@ to check")
 
     static let ptBR = ForkServerStrings(
         featureTitle: "Servidor doméstico",
@@ -135,7 +139,9 @@ struct ForkServerStrings {
         dockerMissing: "O Docker não está instalado",
         noContainers: "Nenhum contêiner",
         refresh: "Atualizar",
-        openFeatureSettings: "Ajustes do servidor…")
+        openFeatureSettings: "Ajustes do servidor…",
+        runningCount: "%@ rodando",
+        attentionCount: "%@ a verificar")
 
     static let tr = ForkServerStrings(
         featureTitle: "Ev sunucusu",
@@ -172,7 +178,9 @@ struct ForkServerStrings {
         dockerMissing: "Docker kurulu değil",
         noContainers: "Konteyner yok",
         refresh: "Yenile",
-        openFeatureSettings: "Sunucu ayarları…")
+        openFeatureSettings: "Sunucu ayarları…",
+        runningCount: "%@ çalışıyor",
+        attentionCount: "%@ kontrol edilmeli")
 
     static let ru = ForkServerStrings(
         featureTitle: "Домашний сервер",
@@ -209,7 +217,9 @@ struct ForkServerStrings {
         dockerMissing: "Docker не установлен",
         noContainers: "Нет контейнеров",
         refresh: "Обновить",
-        openFeatureSettings: "Настройки сервера…")
+        openFeatureSettings: "Настройки сервера…",
+        runningCount: "Работает: %@",
+        attentionCount: "Проверить: %@")
 
     static let es = ForkServerStrings(
         featureTitle: "Servidor doméstico",
@@ -246,7 +256,9 @@ struct ForkServerStrings {
         dockerMissing: "Docker no está instalado",
         noContainers: "Sin contenedores",
         refresh: "Actualizar",
-        openFeatureSettings: "Ajustes del servidor…")
+        openFeatureSettings: "Ajustes del servidor…",
+        runningCount: "%@ en marcha",
+        attentionCount: "%@ por revisar")
 
     static let sk = ForkServerStrings(
         featureTitle: "Domáci server",
@@ -283,7 +295,9 @@ struct ForkServerStrings {
         dockerMissing: "Docker nie je nainštalovaný",
         noContainers: "Žiadne kontajnery",
         refresh: "Obnoviť",
-        openFeatureSettings: "Nastavenia servera…")
+        openFeatureSettings: "Nastavenia servera…",
+        runningCount: "Beží: %@",
+        attentionCount: "Skontrolovať: %@")
 
     static let de = ForkServerStrings(
         featureTitle: "Heimserver",
@@ -320,7 +334,9 @@ struct ForkServerStrings {
         dockerMissing: "Docker ist nicht installiert",
         noContainers: "Keine Container",
         refresh: "Aktualisieren",
-        openFeatureSettings: "Servereinstellungen…")
+        openFeatureSettings: "Servereinstellungen…",
+        runningCount: "%@ laufen",
+        attentionCount: "%@ prüfen")
 
     static let fr = ForkServerStrings(
         featureTitle: "Serveur maison",
@@ -357,7 +373,9 @@ struct ForkServerStrings {
         dockerMissing: "Docker n’est pas installé",
         noContainers: "Aucun conteneur",
         refresh: "Actualiser",
-        openFeatureSettings: "Réglages du serveur…")
+        openFeatureSettings: "Réglages du serveur…",
+        runningCount: "%@ en marche",
+        attentionCount: "%@ à surveiller")
 
     static let it = ForkServerStrings(
         featureTitle: "Server di casa",
@@ -394,7 +412,9 @@ struct ForkServerStrings {
         dockerMissing: "Docker non è installato",
         noContainers: "Nessun container",
         refresh: "Aggiorna",
-        openFeatureSettings: "Impostazioni server…")
+        openFeatureSettings: "Impostazioni server…",
+        runningCount: "%@ attivi",
+        attentionCount: "%@ da controllare")
 
     static let ja = ForkServerStrings(
         featureTitle: "自宅サーバー",
@@ -431,7 +451,9 @@ struct ForkServerStrings {
         dockerMissing: "Dockerがインストールされていません",
         noContainers: "コンテナなし",
         refresh: "更新",
-        openFeatureSettings: "サーバー設定…")
+        openFeatureSettings: "サーバー設定…",
+        runningCount: "%@ 実行中",
+        attentionCount: "%@ 件要確認")
 
     static let ko = ForkServerStrings(
         featureTitle: "홈 서버",
@@ -468,7 +490,9 @@ struct ForkServerStrings {
         dockerMissing: "Docker가 설치되지 않음",
         noContainers: "컨테이너 없음",
         refresh: "새로 고침",
-        openFeatureSettings: "서버 설정…")
+        openFeatureSettings: "서버 설정…",
+        runningCount: "%@ 실행 중",
+        attentionCount: "%@개 확인 필요")
 
     static let uk = ForkServerStrings(
         featureTitle: "Домашній сервер",
@@ -505,7 +529,9 @@ struct ForkServerStrings {
         dockerMissing: "Docker не встановлено",
         noContainers: "Немає контейнерів",
         refresh: "Оновити",
-        openFeatureSettings: "Параметри сервера…")
+        openFeatureSettings: "Параметри сервера…",
+        runningCount: "Працює: %@",
+        attentionCount: "Перевірити: %@")
 
     static let zhHans = ForkServerStrings(
         featureTitle: "家用服务器",
@@ -542,7 +568,9 @@ struct ForkServerStrings {
         dockerMissing: "未安装 Docker",
         noContainers: "没有容器",
         refresh: "刷新",
-        openFeatureSettings: "服务器设置…")
+        openFeatureSettings: "服务器设置…",
+        runningCount: "%@ 运行中",
+        attentionCount: "%@ 个需检查")
 
     static let zhTW = ForkServerStrings(
         featureTitle: "家用伺服器",
@@ -579,7 +607,9 @@ struct ForkServerStrings {
         dockerMissing: "未安裝 Docker",
         noContainers: "沒有容器",
         refresh: "重新整理",
-        openFeatureSettings: "伺服器設定…")
+        openFeatureSettings: "伺服器設定…",
+        runningCount: "%@ 執行中",
+        attentionCount: "%@ 個需檢查")
 
     static let zhHK = ForkServerStrings(
         featureTitle: "家用伺服器",
@@ -616,5 +646,7 @@ struct ForkServerStrings {
         dockerMissing: "未安裝 Docker",
         noContainers: "沒有容器",
         refresh: "重新整理",
-        openFeatureSettings: "伺服器設定…")
+        openFeatureSettings: "伺服器設定…",
+        runningCount: "%@ 執行中",
+        attentionCount: "%@ 個需檢查")
 }

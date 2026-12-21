@@ -212,39 +212,83 @@ struct ForkServerPage: View {
         case .missing: note(text.dockerMissing)
         case .denied: note(text.dockerDenied)
         case .listed(let list) where list.isEmpty: note(text.noContainers)
-        case .listed(let list):
-            VStack(spacing: 0) {
-                ForEach(list) { row($0) }
+        case .listed:
+            VStack(alignment: .leading, spacing: 6) {
+                summary(snapshot)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 118), spacing: 6)], spacing: 6) {
+                    ForEach(snapshot.apps) { tile($0) }
+                }
             }
-            .padding(.vertical, 4)
-            .modifier(NotchControlSurface(cornerRadius: 14, interactive: false))
         }
     }
 
-    private func row(_ container: ForkServerSnapshot.Container) -> some View {
-        let state = text.state(container)
-        let tint: Color = container.needsAttention ? (container.state == .restarting ? .orange : .red)
-            : container.health == .starting ? .orange : .green
-        return HStack(spacing: 8) {
-            Circle()
-                .fill(tint)
-                .frame(width: 6, height: 6)
-            Text(container.name)
-                .font(.system(size: 12))
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .truncationMode(.middle)
+    /// « Containers · 9/9 running », or how many need a look.
+    private func summary(_ snapshot: ForkServerSnapshot) -> some View {
+        let trouble = snapshot.apps.filter { $0.trouble != nil }.count
+        let value = trouble == 0 ? String(format: text.runningCount, snapshot.runningSummary)
+            : String(format: text.attentionCount, "\(trouble)")
+        return HStack(spacing: 6) {
+            Text(text.containers)
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(.secondary)
             Spacer(minLength: 6)
-            Text(state)
+            Image(systemName: trouble == 0 ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                .font(.system(size: 10.5))
+                .foregroundStyle(trouble == 0 ? Color.green : Color.orange)
+            Text(value)
                 .font(.system(size: 10.5, weight: .medium))
-                .foregroundStyle(container.needsAttention ? tint : Color.white.opacity(0.6))
-                .lineLimit(1)
+                .monospacedDigit()
+                .foregroundStyle(trouble == 0 ? Color.white.opacity(0.75) : Color.orange)
         }
-        .padding(.horizontal, 12)
-        .frame(height: 22)
+        .padding(.horizontal, 4)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(container.name)
-        .accessibilityValue(state)
+        .accessibilityLabel(text.containers)
+        .accessibilityValue(value)
+    }
+
+    /// One app: its light, its name, how many of its parts run; what is
+    /// wrong when something is.
+    private func tile(_ app: ForkServerSnapshot.App) -> some View {
+        let tint: Color = app.trouble.map { $0.state == .restarting ? .orange : .red }
+            ?? (app.containers.contains { $0.health == .starting } ? .orange : .green)
+        let count = "\(app.running)/\(app.containers.count)"
+        let detail = app.trouble.map { trouble in
+            app.containers.count > 1 ? "\(trouble.name): \(text.state(trouble))" : text.state(trouble)
+        }
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(tint)
+                    .frame(width: 6, height: 6)
+                Text(app.name)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: 4)
+                if app.containers.count > 1 {
+                    Text(count)
+                        .font(.system(size: 10, weight: .medium))
+                        .monospacedDigit()
+                        .foregroundStyle(app.trouble == nil ? Color.white.opacity(0.5) : tint)
+                }
+            }
+            if let detail {
+                Text(detail)
+                    .font(.system(size: 10))
+                    .foregroundStyle(tint)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(NotchControlSurface(cornerRadius: 12, interactive: false))
+        .help(app.containers.map { "\($0.name): \(text.state($0))" }.joined(separator: "\n"))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(app.name)
+        .accessibilityValue(detail ?? String(format: text.runningCount, count))
     }
 
     private func note(_ message: String) -> some View {

@@ -38,10 +38,11 @@ enum ForkServerTests {
     mem=16000000 12000000
     disk=1000000 250000
     docker=ok
-    ctr=ollama\trunning\tUp 51 minutes
-    ctr=immich_server\trunning\tUp About an hour (healthy)
+    ctr=ollama\trunning\tUp 51 minutes\tia
+    ctr=immich_server\trunning\tUp About an hour (healthy)\timmich
+    ctr=immich_redis\texited\tExited (1) 2 hours ago\timmich
     ctr=backup\texited\tExited (1) 2 hours ago
-    ctr=web\trunning\tUp 3 minutes (unhealthy)
+    ctr=web\trunning\tUp 3 minutes (unhealthy)\t
 
     """
 
@@ -55,12 +56,19 @@ enum ForkServerTests {
         suite.expect(snapshot.cpu.map { abs($0 - 0.5) < 0.001 } == true, "the processor compares two readings")
         suite.expect(snapshot.memory.map { abs($0.fraction - 0.25) < 0.001 } == true, "memory used is total minus available")
         suite.expect(snapshot.disk.map { abs($0.fraction - 0.25) < 0.001 } == true, "disk used over size")
-        suite.expect(snapshot.containers.map(\.name) == ["backup", "web", "immich_server", "ollama"],
+        suite.expect(snapshot.containers.map(\.name) == ["backup", "immich_redis", "web", "immich_server", "ollama"],
                      "what needs a look comes first, then by name")
+        suite.expect(snapshot.apps.map(\.name) == ["backup", "immich", "web", "ia"],
+                     "containers of one Compose project make one app, the troubled ones first")
+        let immich = snapshot.apps.first { $0.name == "immich" }
+        suite.expect(immich?.running == 1 && immich?.containers.count == 2 && immich?.trouble?.name == "immich_redis",
+                     "an app counts its running parts and names the one that is wrong")
+        suite.expect(snapshot.runningSummary == "2/5", "the summary counts every container")
+        suite.expect(snapshot.containers.first { $0.name == "web" }?.project == nil, "an empty project is no project")
         suite.expect(snapshot.containers.first?.state == .stopped, "an exited container is stopped")
-        suite.expect(snapshot.containers[1].health == .unhealthy && snapshot.containers[1].needsAttention,
+        suite.expect(snapshot.containers[2].health == .unhealthy && snapshot.containers[2].needsAttention,
                      "an unhealthy one needs a look")
-        suite.expect(snapshot.containers[2].health == .healthy && !snapshot.containers[2].needsAttention, "a healthy one does not")
+        suite.expect(snapshot.containers[3].health == .healthy && !snapshot.containers[3].needsAttention, "a healthy one does not")
 
         let denied = ForkServerParser.snapshot(from: "host=a\nuptime=10 1\ndocker=denied\n")
         suite.expect(denied?.docker == .denied && denied?.cpu == nil && denied?.memory == nil, "missing readings stay unknown")
@@ -95,7 +103,7 @@ enum ForkServerTests {
             }
         }, "every server text exists in every language, without an em dash")
         suite.expect(all.allSatisfy { text in
-            [text.connected, text.offlineSince, text.upSince].allSatisfy { $0.components(separatedBy: "%@").count == 2 }
+            [text.connected, text.offlineSince, text.upSince, text.runningCount, text.attentionCount].allSatisfy { $0.components(separatedBy: "%@").count == 2 }
         }, "the texts that take a value take one in every language")
         suite.expect(AppLanguage.allCases.allSatisfy { !ForkServerRules.duration(3 * 86_400 + 7_200, locale: $0.formattingLocale()).isEmpty },
                      "an uptime reads in every language")

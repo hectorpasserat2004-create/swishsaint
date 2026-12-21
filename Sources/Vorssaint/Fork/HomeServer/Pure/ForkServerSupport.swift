@@ -66,7 +66,7 @@ enum ForkServerCommand {
     awk '/^MemTotal:/ {t=$2} /^MemAvailable:/ {a=$2} END {print "mem=" t " " a}' /proc/meminfo
     df -Pk / | awk 'NR==2 {print "disk=" $2 " " $3}'
     if command -v docker >/dev/null 2>&1; then
-      if out=$(docker ps -a --format '{{.Names}}\t{{.State}}\t{{.Status}}' 2>/dev/null); then
+      if out=$(docker ps -a --format '{{.Names}}\t{{.State}}\t{{.Status}}\t{{.Label "com.docker.compose.project"}}' 2>/dev/null); then
         echo "docker=ok"
         printf '%s\\n' "$out" | sed '/^$/d; s/^/ctr=/'
       else
@@ -97,6 +97,8 @@ struct ForkServerSnapshot: Equatable {
         let name: String
         let state: State
         let health: Health?
+        /// Its Docker Compose project: the app it is a part of.
+        var project: String? = nil
         var id: String { name }
         /// Something the person would want to know about.
         var needsAttention: Bool { state != .running || health == .unhealthy }
@@ -120,6 +122,33 @@ struct ForkServerSnapshot: Equatable {
     var containers: [Container] {
         if case .listed(let list) = docker { return list }
         return []
+    }
+
+    /// The containers of one Compose project (or one alone): what a person
+    /// calls an app, « immich » rather than its four parts.
+    struct App: Equatable, Identifiable {
+        let name: String
+        let containers: [Container]
+        var id: String { name }
+        var running: Int { containers.filter { !$0.needsAttention }.count }
+        /// The first part that needs a look, which the app's tile names.
+        var trouble: Container? { containers.first(where: \.needsAttention) }
+    }
+
+    /// What needs a look first, then by name.
+    var apps: [App] {
+        let groups = Dictionary(grouping: containers) { container in
+            container.project.flatMap { $0.isEmpty ? nil : $0 } ?? container.name
+        }
+        return groups.map { App(name: $0.key, containers: $0.value) }.sorted { a, b in
+            if (a.trouble != nil) != (b.trouble != nil) { return a.trouble != nil }
+            return a.name.localizedStandardCompare(b.name) == .orderedAscending
+        }
+    }
+
+    /// « 9/9 »: the containers running over all of them.
+    var runningSummary: String {
+        "\(containers.filter { !$0.needsAttention }.count)/\(containers.count)"
     }
 }
 
@@ -215,7 +244,8 @@ enum ForkServerParser {
         else if status.contains("(healthy)") { health = .healthy }
         else if status.contains("health: starting") { health = .starting }
         else { health = nil }
-        return .init(name: fields[0], state: state, health: health)
+        let project = fields.count > 3 ? fields[3].trimmingCharacters(in: .whitespaces) : ""
+        return .init(name: fields[0], state: state, health: health, project: project.isEmpty ? nil : project)
     }
 
     /// What needs a look first, then by name.
