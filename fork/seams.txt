@@ -18,6 +18,7 @@ settings4      Sources/Vorssaint/UI/Settings/SettingsDirectory.swift          # 
 window-layout  Sources/Vorssaint/Services/WindowLayout/WindowLayoutService.swift  # gestes du trackpad : suivent chaque synchro et chaque arrêt de Disposition des fenêtres
 dictation-history  Sources/Vorssaint/Services/Clipboard/ClipboardHistoryService.swift  # dictée : chaque transcription entre dans l'historique du presse-papiers, avec l'app comme source (promote est privé)
 notch-dictations   Sources/Vorssaint/UI/Notch/NotchView.swift                  # dictée : onglet « Dictées » de la page Presse-papiers de l'île (sélecteur d'onglets dans la rangée du haut)
+notch-server-tab   Sources/Vorssaint/UI/Notch/NotchView.swift                  # serveur maison : onglet « Serveur » de la page Système de l'île (sélecteur Mac / Serveur dans la rangée du haut)
 notch-dictation    Sources/Vorssaint/Services/Notch/NotchSupport.swift         # dictée : bouton « Dictées » des contrôles de l'île (cas et disponibilité injectée) — ne nomme aucun type du fork (TEST_SOURCES)
 notch-dictation2   Sources/Vorssaint/Services/Notch/NotchSupport.swift         # dictée : bouton « Dictées » (symbole, réglage requis, disponibilité) — ne nomme aucun type du fork (TEST_SOURCES)
 notch-dictation3   Sources/Vorssaint/UI/Notch/NotchControlsView.swift          # dictée : tuile et titre du bouton « Dictées » dans les contrôles de l'île
@@ -124,13 +125,6 @@ notch-prs4           Sources/Vorssaint/Core/NotchEditorStrings.swift            
 notch-prs5           Sources/Vorssaint/UI/Notch/NotchView.swift                      # pull requests : la page de la section, et son titre par le crochet (title est extrait par generate_sources.py)
 notch-prs6           Sources/Vorssaint/UI/Settings/NotchContentEditor.swift          # pull requests : l'aperçu de la page et sa couleur dans l'onglet Contenu
 notch-prs7           Sources/Vorssaint/UI/Settings/NotchSettings.swift               # pull requests : options de la section (Contenu), pas d'AppFeature, et lien vers sa page tant qu'elle est coupée
-notch-server         Sources/Vorssaint/Services/Notch/NotchSupport.swift             # serveur maison : section « Serveur » de l'île (cas et crochets injectés : titre, résumé, disponibilité) — ne nomme aucun type du fork (TEST_SOURCES)
-notch-server2        Sources/Vorssaint/Services/Notch/NotchSupport.swift             # serveur maison : symbole, raccourci ⌥⌘J et disponibilité de la section — ne nomme aucun type du fork (TEST_SOURCES)
-notch-server3        Sources/Vorssaint/Services/Notch/NotchSupport.swift             # serveur maison : la page prend toute la hauteur choisie, comme les listes (switch exhaustif)
-notch-server4        Sources/Vorssaint/Core/NotchEditorStrings.swift                 # serveur maison : la ligne de la section dans l'onglet Contenu, par le crochet (TEST_SOURCES)
-notch-server5        Sources/Vorssaint/UI/Notch/NotchView.swift                      # serveur maison : la page de la section, et son titre par le crochet (title est extrait par generate_sources.py)
-notch-server6        Sources/Vorssaint/UI/Settings/NotchContentEditor.swift          # serveur maison : l'aperçu de la page et sa couleur dans l'onglet Contenu
-notch-server7        Sources/Vorssaint/UI/Settings/NotchSettings.swift               # serveur maison : options de la section (Contenu), pas d'AppFeature, et lien vers sa page tant qu'elle est coupée
 notch-pr-footer      Sources/Vorssaint/UI/Notch/NotchView.swift                      # pull requests : le bandeau sous la page ouverte, hors de ce qui défile
 notch-pr-footer2     Sources/Vorssaint/Services/Notch/NotchService.swift             # pull requests : l'île ouverte grandit du bandeau (expandedSize), la page garde le reste (contentSize)
 

@@ -9,7 +9,6 @@ import Foundation
 struct ForkServerStrings {
     let featureTitle: String
     let cardTitle: String
-    let islandSummary: String
     let addressTitle: String
     let addressPrompt: String
     let addressHint: String
@@ -67,7 +66,6 @@ struct ForkServerStrings {
     static let enUS = ForkServerStrings(
         featureTitle: "Home Server",
         cardTitle: "Server",
-        islandSummary: "Your server’s state over SSH",
         addressTitle: "Address",
         addressPrompt: "user@server",
         addressHint: "The same address you type after “ssh” in Terminal. The app uses your SSH key and keeps no password.",
@@ -105,7 +103,6 @@ struct ForkServerStrings {
     static let ptBR = ForkServerStrings(
         featureTitle: "Servidor doméstico",
         cardTitle: "Servidor",
-        islandSummary: "O estado do seu servidor via SSH",
         addressTitle: "Endereço",
         addressPrompt: "usuario@servidor",
         addressHint: "O mesmo endereço que você digita depois de “ssh” no Terminal. O app usa sua chave SSH e não guarda senha.",
@@ -143,7 +140,6 @@ struct ForkServerStrings {
     static let tr = ForkServerStrings(
         featureTitle: "Ev sunucusu",
         cardTitle: "Sunucu",
-        islandSummary: "Sunucunuzun SSH ile durumu",
         addressTitle: "Adres",
         addressPrompt: "kullanici@sunucu",
         addressHint: "Terminal’de “ssh” sonrasına yazdığınız adresin aynısı. Uygulama SSH anahtarınızı kullanır, parola saklamaz.",
@@ -181,7 +177,6 @@ struct ForkServerStrings {
     static let ru = ForkServerStrings(
         featureTitle: "Домашний сервер",
         cardTitle: "Сервер",
-        islandSummary: "Состояние сервера по SSH",
         addressTitle: "Адрес",
         addressPrompt: "user@server",
         addressHint: "Тот же адрес, что вы пишете после «ssh» в Терминале. Приложение использует ваш SSH-ключ и не хранит пароль.",
@@ -219,7 +214,6 @@ struct ForkServerStrings {
     static let es = ForkServerStrings(
         featureTitle: "Servidor doméstico",
         cardTitle: "Servidor",
-        islandSummary: "El estado de tu servidor por SSH",
         addressTitle: "Dirección",
         addressPrompt: "usuario@servidor",
         addressHint: "La misma dirección que escribes después de “ssh” en Terminal. La app usa tu clave SSH y no guarda contraseñas.",
@@ -257,7 +251,6 @@ struct ForkServerStrings {
     static let sk = ForkServerStrings(
         featureTitle: "Domáci server",
         cardTitle: "Server",
-        islandSummary: "Stav vášho servera cez SSH",
         addressTitle: "Adresa",
         addressPrompt: "pouzivatel@server",
         addressHint: "Rovnaká adresa, akú píšete za „ssh“ v Termináli. Aplikácia použije váš kľúč SSH a neukladá heslo.",
@@ -295,7 +288,6 @@ struct ForkServerStrings {
     static let de = ForkServerStrings(
         featureTitle: "Heimserver",
         cardTitle: "Server",
-        islandSummary: "Der Zustand deines Servers per SSH",
         addressTitle: "Adresse",
         addressPrompt: "benutzer@server",
         addressHint: "Dieselbe Adresse, die du im Terminal nach „ssh“ eingibst. Die App nutzt deinen SSH-Schlüssel und speichert kein Passwort.",
@@ -333,7 +325,6 @@ struct ForkServerStrings {
     static let fr = ForkServerStrings(
         featureTitle: "Serveur maison",
         cardTitle: "Serveur",
-        islandSummary: "L’état de ton serveur par SSH",
         addressTitle: "Adresse",
         addressPrompt: "utilisateur@serveur",
         addressHint: "La même adresse que tu tapes après «\u{00A0}ssh\u{00A0}» dans le Terminal. L’app utilise ta clé SSH et ne garde aucun mot de passe.",
@@ -371,7 +362,6 @@ struct ForkServerStrings {
     static let it = ForkServerStrings(
         featureTitle: "Server di casa",
         cardTitle: "Server",
-        islandSummary: "Lo stato del tuo server via SSH",
         addressTitle: "Indirizzo",
         addressPrompt: "utente@server",
         addressHint: "Lo stesso indirizzo che scrivi dopo “ssh” nel Terminale. L’app usa la tua chiave SSH e non salva password.",
@@ -409,7 +399,6 @@ struct ForkServerStrings {
     static let ja = ForkServerStrings(
         featureTitle: "自宅サーバー",
         cardTitle: "サーバー",
-        islandSummary: "SSHで見るサーバーの状態",
         addressTitle: "アドレス",
         addressPrompt: "user@server",
         addressHint: "ターミナルで「ssh」の後に入力するアドレスと同じです。SSHキーを使い、パスワードは保存しません。",
@@ -447,7 +436,6 @@ struct ForkServerStrings {
     static let ko = ForkServerStrings(
         featureTitle: "홈 서버",
         cardTitle: "서버",
-        islandSummary: "SSH로 보는 서버 상태",
         addressTitle: "주소",
         addressPrompt: "user@server",
         addressHint: "터미널에서 “ssh” 뒤에 입력하는 주소와 같습니다. 앱은 SSH 키를 사용하며 암호를 저장하지 않습니다.",
@@ -485,7 +473,6 @@ struct ForkServerStrings {
     static let uk = ForkServerStrings(
         featureTitle: "Домашній сервер",
         cardTitle: "Сервер",
-        islandSummary: "Стан сервера через SSH",
         addressTitle: "Адреса",
         addressPrompt: "user@server",
         addressHint: "Та сама адреса, яку ви пишете після «ssh» у Терміналі. Програма використовує ваш SSH-ключ і не зберігає пароль.",
@@ -523,7 +510,6 @@ struct ForkServerStrings {
     static let zhHans = ForkServerStrings(
         featureTitle: "家用服务器",
         cardTitle: "服务器",
-        islandSummary: "通过 SSH 查看服务器状态",
         addressTitle: "地址",
         addressPrompt: "user@server",
         addressHint: "与你在终端中“ssh”后输入的地址相同。App 使用你的 SSH 密钥，不保存密码。",
@@ -561,7 +547,6 @@ struct ForkServerStrings {
     static let zhTW = ForkServerStrings(
         featureTitle: "家用伺服器",
         cardTitle: "伺服器",
-        islandSummary: "透過 SSH 查看伺服器狀態",
         addressTitle: "位址",
         addressPrompt: "user@server",
         addressHint: "與你在終端機中「ssh」後輸入的位址相同。App 使用你的 SSH 金鑰，不儲存密碼。",
@@ -599,7 +584,6 @@ struct ForkServerStrings {
     static let zhHK = ForkServerStrings(
         featureTitle: "家用伺服器",
         cardTitle: "伺服器",
-        islandSummary: "透過 SSH 睇伺服器狀態",
         addressTitle: "位址",
         addressPrompt: "user@server",
         addressHint: "與你在終端機中「ssh」後輸入的位址相同。App 使用你的 SSH 金鑰，不儲存密碼。",

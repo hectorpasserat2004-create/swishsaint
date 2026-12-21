@@ -38,6 +38,9 @@ struct ForkServerSettingsView: View {
             draft = address
             server.viewDidAppear()
         }
+        // Changed elsewhere (a restored backup): the field follows, so
+        // leaving the page never writes the old address back.
+        .onChange(of: address) { _, value in draft = value }
         .onDisappear {
             save()
             server.viewDidDisappear()

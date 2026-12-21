@@ -4,49 +4,108 @@
 import AppKit
 import SwiftUI
 
-/// The island's « Server » section (⌥⌘J, seams `notch-server*`): whether the
-/// home server answers, its processor, memory and disk, and its containers,
-/// what needs a look first. Refresh beside the camera.
-struct ForkServerSection: View {
+extension View {
+    /// The island's System page with its Server tab (seam `notch-server-tab`).
+    /// Without the feature, the page is untouched. A tab, not a page of its
+    /// own: the island holds twenty pages at most (official NotchTests).
+    func forkServerTab(service: NotchService, size: CGSize) -> some View {
+        modifier(ForkServerSystemTabs(service: service, size: size))
+    }
+}
+
+/// Which side of the System page shows: this Mac or the home server. Kept
+/// for the session only, like the clipboard's Dictations tab.
+final class ForkServerTabState: ObservableObject {
+    enum Tab { case mac, server }
+    static let shared = ForkServerTabState()
+    @Published var tab = Tab.mac
+    private init() {}
+}
+
+/// The System page, or the server in its place, with the two tabs at the
+/// start of the island's top row.
+private struct ForkServerSystemTabs: ViewModifier {
+    @ObservedObject var service: NotchService
+    let size: CGSize
+    @ObservedObject private var state = ForkServerTabState.shared
+    @AppStorage(ForkDefaultsKey.homeServerEnabled) private var enabled = false
+    @Environment(\.notchSettingsPreview) private var preview
+
+    func body(content: Content) -> some View {
+        if !enabled || preview {
+            content
+        } else if state.tab == .server {
+            ForkServerPage(service: service, size: size)
+        } else {
+            content.transformPreference(NotchBandKey.self) { items in
+                items.leading = AnyView(ForkServerTabs(page: items.leading))
+            }
+        }
+    }
+}
+
+/// Mac and Server as two of the island's glyph buttons, the chosen one
+/// filled, then the page's own control. Where a side beside the camera has
+/// no room for both, one button switches between the two.
+struct ForkServerTabs: View {
+    let page: AnyView?
+    @ObservedObject private var state = ForkServerTabState.shared
+    @ObservedObject private var l10n = L10n.shared
+
+    var body: some View {
+        let server = ForkServerStrings.strings(l10n.language).cardTitle
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                NotchIconButton(symbol: NotchModule.system.symbol, title: NotchModule.system.title(l10n.language),
+                                selected: state.tab == .mac) {
+                    state.tab = .mac
+                }
+                NotchIconButton(symbol: "server.rack", title: server, selected: state.tab == .server) {
+                    state.tab = .server
+                }
+                if let page { page }
+            }
+            HStack(spacing: 6) {
+                NotchIconButton(symbol: "server.rack", title: server, selected: state.tab == .server) {
+                    state.tab = state.tab == .server ? .mac : .server
+                }
+                if let page { page }
+            }
+        }
+    }
+}
+
+/// The Server tab: whether the home server answers, its processor, memory
+/// and disk, and its containers, what needs a look first. Refresh beside
+/// the camera.
+struct ForkServerPage: View {
     @ObservedObject var service: NotchService
     let size: CGSize
     @ObservedObject private var server = ForkServerService.shared
     @ObservedObject private var l10n = L10n.shared
-    @Environment(\.notchSettingsPreview) private var preview
 
     private var text: ForkServerStrings { ForkServerStrings.strings(l10n.language) }
     private var locale: Locale { l10n.language.formattingLocale() }
 
-    /// At launch: the island's own code reaches the section through these
-    /// hooks, never by its name.
-    static func start() {
-        NotchModule.homeServerHooks = (
-            title: { ForkServerStrings.strings($0).cardTitle },
-            summary: { ForkServerStrings.strings(L10n.shared.language).islandSummary },
-            isAvailable: { $0.bool(forKey: ForkDefaultsKey.homeServerEnabled) })
-    }
-
     var body: some View {
         content
             .frame(width: size.width, height: size.height, alignment: .top)
-            .notchBand(leading: { EmptyView() }, trailing: {
-                if preview || server.address != nil {
-                    NotchIconButton(symbol: "arrow.clockwise", title: text.refresh) {
-                        if !preview { server.refreshNow() }
-                    }
-                    .opacity(server.isRefreshing ? 0.4 : 1)
+            .notchBand(leading: { ForkServerTabs(page: nil) }, trailing: {
+                if server.address != nil {
+                    NotchIconButton(symbol: "arrow.clockwise", title: text.refresh) { server.refreshNow() }
+                        .opacity(server.isRefreshing ? 0.4 : 1)
                 }
             })
-            .onAppear { if !preview { server.viewDidAppear() } }
-            .onDisappear { if !preview { server.viewDidDisappear() } }
+            .onAppear { server.viewDidAppear() }
+            .onDisappear { server.viewDidDisappear() }
     }
 
     @ViewBuilder
     private var content: some View {
-        if let snapshot = preview ? Self.sample : server.snapshot {
+        if let snapshot = server.snapshot {
             ScrollView {
                 VStack(spacing: NotchLayout.clipboardCardSpacing) {
-                    header(snapshot, stale: !preview && server.failure != nil)
+                    header(snapshot, stale: server.failure != nil)
                     gauges(snapshot)
                     containers(snapshot)
                 }
@@ -74,6 +133,8 @@ struct ForkServerSection: View {
             guard stale, let date = server.lastUpdated else {
                 return String(format: text.upSince, ForkServerRules.duration(snapshot.uptime, locale: locale))
             }
+            // A refused key or a changed identity is not a server that is off.
+            if let failure = server.failure, failure != .unreachable { return text.message(failure) }
             return String(format: text.offlineSince,
                           date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale)))
         }()
@@ -192,33 +253,5 @@ struct ForkServerSection: View {
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
-    }
-
-    /// The Settings preview asks the server nothing.
-    private static let sample = ForkServerSnapshot(
-        hostname: "server", uptime: 3 * 86_400 + 4 * 3_600, cpu: 0.12,
-        memory: .init(used: 3.2e9, total: 15e9), disk: .init(used: 43e9, total: 914e9),
-        docker: .listed([
-            .init(name: "immich_server", state: .running, health: .healthy),
-            .init(name: "open-webui", state: .running, health: .healthy),
-            .init(name: "ollama", state: .running, health: nil),
-        ]))
-}
-
-/// The section's options in the island's Content tab (seam `notch-server7`):
-/// which server, set on the feature's page, never a copy.
-struct ForkServerIslandSettings: View {
-    @ObservedObject private var l10n = L10n.shared
-    @AppStorage(ForkDefaultsKey.homeServerAddress) private var address = ""
-
-    var body: some View {
-        let text = ForkServerStrings.strings(l10n.language)
-        HStack(spacing: 8) {
-            Label(address.isEmpty ? text.notConfigured : address, systemImage: "server.rack")
-                .lineLimit(1)
-            Spacer()
-            Button(text.openFeatureSettings) { ForkSettingsPages.open(.homeServer) }
-        }
-        .controlSize(.small)
     }
 }

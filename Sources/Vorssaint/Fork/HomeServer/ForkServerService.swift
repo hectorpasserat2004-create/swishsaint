@@ -15,7 +15,9 @@ final class ForkServerService: ObservableObject {
     @Published private(set) var lastUpdated: Date?
 
     private var timer: Timer?
-    private var process: Process?
+    private var running: ForkServerRun?
+    /// Whose state `snapshot` is: another address shows nothing of it.
+    private var snapshotAddress: String?
     /// What an answer must still match to be kept: the switch or the
     /// address moved while it was on its way.
     private var generation = 0
@@ -63,9 +65,9 @@ final class ForkServerService: ObservableObject {
 
     private func forget() {
         generation += 1
-        // Not launched yet, it would throw; its answer is dropped anyway.
-        if process?.isRunning == true { process?.terminate() }
-        process = nil
+        running?.cancel()
+        running = nil
+        snapshotAddress = nil
         timer?.invalidate()
         timer = nil
         isRefreshing = false
@@ -94,28 +96,31 @@ final class ForkServerService: ObservableObject {
 
     private func refresh() {
         guard isEnabled, !isRefreshing, let address else { return }
+        // Changed behind the page's back (a restored backup): start afresh.
+        if snapshotAddress != nil, snapshotAddress != address { forget() }
         timer?.invalidate()
         timer = nil
         isRefreshing = true
         lastAttempt = Date()
         let generation = generation
-        let process = Process()
-        self.process = process
+        let run = ForkServerRun()
+        running = run
         DispatchQueue.global(qos: .utility).async { [weak self] in
-            let result = Self.run(process, address: address)
+            let result = run.start(address: address)
             DispatchQueue.main.async {
-                guard let self, self.generation == generation else { return }
-                self.process = nil
-                self.finish(result)
+                guard let self, self.generation == generation, let result else { return }
+                self.running = nil
+                self.finish(result, address: address)
             }
         }
     }
 
-    private func finish(_ result: Result<ForkServerSnapshot, ForkServerFailure>) {
+    private func finish(_ result: Result<ForkServerSnapshot, ForkServerFailure>, address: String) {
         isRefreshing = false
         switch result {
         case .success(let snapshot):
             self.snapshot = snapshot
+            snapshotAddress = address
             failure = nil
             lastUpdated = Date()
         case .failure(let failure):
@@ -123,10 +128,26 @@ final class ForkServerService: ObservableObject {
         }
         if isEnabled, viewers > 0 { schedule(after: interval) }
     }
+}
 
-    /// Off the main thread: one `ssh`, its answer read while it runs (a full
+/// One look, started off the main thread. Cancelled before it starts, it
+/// never starts; cancelled while it runs, ssh is stopped.
+final class ForkServerRun: @unchecked Sendable {
+    private let lock = NSLock()
+    private var process: Process?
+    private var cancelled = false
+
+    func cancel() {
+        lock.lock()
+        defer { lock.unlock() }
+        cancelled = true
+        if process?.isRunning == true { process?.terminate() }
+    }
+
+    /// Nil when cancelled. One `ssh`, its answer read while it runs (a full
     /// pipe would block it), stopped after `ForkServerCommand.timeout`.
-    private static func run(_ process: Process, address: String) -> Result<ForkServerSnapshot, ForkServerFailure> {
+    func start(address: String) -> Result<ForkServerSnapshot, ForkServerFailure>? {
+        let process = Process()
         let input = Pipe(), output = Pipe(), errors = Pipe()
         process.executableURL = URL(fileURLWithPath: ForkServerCommand.executable)
         process.arguments = ForkServerCommand.arguments(address: address)
@@ -138,34 +159,48 @@ final class ForkServerService: ObservableObject {
         // An ssh that quit early makes the write an error, never a SIGPIPE
         // that ends the app.
         _ = fcntl(input.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
-        do { try process.run() } catch { return .failure(.unreachable) }
+        lock.lock()
+        guard !cancelled else { lock.unlock(); return nil }
+        do { try process.run() } catch { lock.unlock(); return .failure(.unreachable) }
+        self.process = process
+        lock.unlock()
         try? input.fileHandleForWriting.write(contentsOf: Data(ForkServerCommand.script.utf8))
         try? input.fileHandleForWriting.close()
 
-        var out = Data(), err = Data()
+        let out = ForkServerBuffer(), err = ForkServerBuffer()
         let reading = DispatchGroup()
-        reading.enter()
-        DispatchQueue.global(qos: .utility).async {
-            out = output.fileHandleForReading.readDataToEndOfFile()
-            reading.leave()
-        }
-        reading.enter()
-        DispatchQueue.global(qos: .utility).async {
-            err = errors.fileHandleForReading.readDataToEndOfFile()
-            reading.leave()
+        for (pipe, buffer) in [(output, out), (errors, err)] {
+            reading.enter()
+            DispatchQueue.global(qos: .utility).async {
+                buffer.set(pipe.fileHandleForReading.readDataToEndOfFile())
+                reading.leave()
+            }
         }
         let timedOut = done.wait(timeout: .now() + ForkServerCommand.timeout) == .timedOut
         if timedOut {
             process.terminate()
             done.wait()
         }
-        reading.wait()
+        // A child that kept the pipes open must not hold the page forever.
+        _ = reading.wait(timeout: .now() + 2)
 
+        lock.lock()
+        let wasCancelled = cancelled
+        lock.unlock()
+        guard !wasCancelled else { return nil }
         let status = process.terminationStatus
-        if !timedOut, status == 0, let snapshot = ForkServerParser.snapshot(from: String(decoding: out, as: UTF8.self)) {
+        if !timedOut, status == 0, let snapshot = ForkServerParser.snapshot(from: String(decoding: out.data, as: UTF8.self)) {
             return .success(snapshot)
         }
-        return .failure(ForkServerParser.failure(status: status, error: String(decoding: err, as: UTF8.self),
+        return .failure(ForkServerParser.failure(status: status, error: String(decoding: err.data, as: UTF8.self),
                                                  timedOut: timedOut))
     }
+}
+
+/// What a reading thread got, read once it is done (or given up on).
+private final class ForkServerBuffer: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = Data()
+    var data: Data { lock.lock(); defer { lock.unlock() }; return value }
+    func set(_ data: Data) { lock.lock(); value = data; lock.unlock() }
 }

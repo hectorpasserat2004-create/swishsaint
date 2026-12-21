@@ -604,6 +604,7 @@ struct NotchView: View {
             case .files: NotchFilesView(service: service)
             case .system:
                 NotchSystemView(size: pageSize) { service.showMetric($0) }
+                    .forkServerTab(service: service, size: pageSize) // FORK(notch-server-tab)
             // The launcher hands the row its own controls, which a row set
             // here would replace.
             case .tools: QuickLauncherView(notchSize: pageSize)
@@ -614,7 +615,6 @@ struct NotchView: View {
             case .macBackup: ForkMacBackupIslandSection(service: service, size: pageSize) // FORK(notch-macbackups5)
             case .glance: ForkGlanceIslandSection(service: service, size: pageSize) // FORK(notch-glance5)
             case .pullRequests: ForkPullRequestSection(service: service, size: pageSize) // FORK(notch-prs5)
-            case .homeServer: ForkServerSection(service: service, size: pageSize) // FORK(notch-server5)
             }
         }
     }
@@ -854,7 +854,6 @@ extension NotchModule: PanelOrderItem {
         case .macBackup: return Self.macBackupHooks.title(language) // FORK(notch-macbackups5)
         case .glance: return Self.glanceHooks.title(language) // FORK(notch-glance5)
         case .pullRequests: return Self.pullRequestsHooks.title(language) // FORK(notch-prs5)
-        case .homeServer: return Self.homeServerHooks.title(language) // FORK(notch-server5)
         }
     }
 }

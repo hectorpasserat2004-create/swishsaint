@@ -47,7 +47,10 @@ enum ForkServerCommand {
     static let timeout: TimeInterval = 15
 
     static func arguments(address: String) -> [String] {
+        // No shared master connection or forwarding from ~/.ssh/config: one
+        // short-lived ssh that closes everything it opened.
         ["-o", "BatchMode=yes", "-o", "ConnectTimeout=5",
+         "-o", "ControlMaster=no", "-o", "ControlPath=none", "-o", "ClearAllForwardings=yes",
          "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=1",
          "-T", "--", address, "sh -s"]
     }

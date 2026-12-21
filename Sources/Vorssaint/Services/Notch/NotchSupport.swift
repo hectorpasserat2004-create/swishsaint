@@ -16,8 +16,6 @@ enum NotchModule: String, CaseIterable, Identifiable {
     static var glanceHooks: (title: (AppLanguage) -> String, summary: () -> String, isAvailable: (UserDefaults) -> Bool, height: () -> CGFloat) = ({ _ in "" }, { "" }, { _ in false }, { .infinity }) // FORK(notch-glance)
     case pullRequests // FORK(notch-prs)
     static var pullRequestsHooks: (title: (AppLanguage) -> String, summary: () -> String, isAvailable: (UserDefaults) -> Bool) = ({ _ in "" }, { "" }, { _ in false }) // FORK(notch-prs)
-    case homeServer // FORK(notch-server)
-    static var homeServerHooks: (title: (AppLanguage) -> String, summary: () -> String, isAvailable: (UserDefaults) -> Bool) = ({ _ in "" }, { "" }, { _ in false }) // FORK(notch-server)
     var id: String { rawValue }
 
     var symbol: String {
@@ -45,7 +43,6 @@ enum NotchModule: String, CaseIterable, Identifiable {
         case .macBackup: return "clock.arrow.circlepath" // FORK(notch-macbackups2)
         case .glance: return "eyes" // FORK(notch-glance2)
         case .pullRequests: return "arrow.triangle.pull" // FORK(notch-prs2)
-        case .homeServer: return "server.rack" // FORK(notch-server2)
         }
     }
 
@@ -72,7 +69,6 @@ enum NotchModule: String, CaseIterable, Identifiable {
         case .macBackup: return "k" // FORK(notch-macbackups2)
         case .glance: return "l" // FORK(notch-glance2)
         case .pullRequests: return "u" // FORK(notch-prs2)
-        case .homeServer: return "j" // FORK(notch-server2)
         }
     }
 
@@ -100,7 +96,6 @@ enum NotchModule: String, CaseIterable, Identifiable {
         case .macBackup: return Self.macBackupHooks.isAvailable(defaults) // FORK(notch-macbackups2)
         case .glance: return Self.glanceHooks.isAvailable(defaults) // FORK(notch-glance2)
         case .pullRequests: return Self.pullRequestsHooks.isAvailable(defaults) // FORK(notch-prs2)
-        case .homeServer: return Self.homeServerHooks.isAvailable(defaults) // FORK(notch-server2)
         case .system:
             return [.monitorCPU, .monitorGPU, .monitorMemory, .monitorNetwork,
                     .monitorDisk, .monitorPower, .fanControl, .connectedDevices].contains { (feature: AppFeature) in
@@ -2870,7 +2865,6 @@ struct NotchGeometry: Equatable {
             case .macBackup: contentHeight = min(budget, NotchModule.macBackupHooks.height()) // FORK(notch-macbackups3)
             case .glance: contentHeight = min(budget, NotchModule.glanceHooks.height()) // FORK(notch-glance3)
             case .pullRequests: contentHeight = budget // FORK(notch-prs3)
-            case .homeServer: contentHeight = budget // FORK(notch-server3)
             }
         }
         var preferredHeight = headerTopInset + headerChromeHeight + contentHeight
