@@ -366,11 +366,12 @@ extension ForkServerCommand {
     static func detailsScript(names: [String]) -> String? {
         guard let list = quoted(names) else { return nil }
         let info = "{{.Name}}\t{{.State.StartedAt}}\t{{.RestartCount}}\t{{.Config.Image}}\t{{.Image}}\t"
-            + "{{range $p, $c := .NetworkSettings.Ports}}{{if $c}}{{(index $c 0).HostPort}} {{end}}{{end}}"
+            + "{{range $p, $c := .NetworkSettings.Ports}}{{if $c}}{{$p}}={{(index $c 0).HostIp}}={{(index $c 0).HostPort}} {{end}}{{end}}"
         return """
         docker inspect --format '\(info)' \(list) 2>/dev/null | sed 's/^/info=/'
         docker image inspect --format 'image={{.Id}}\t{{.Created}}' $(docker inspect --format '{{.Image}}' \(list) 2>/dev/null) 2>/dev/null
         docker stats --no-stream --format 'stat={{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}' \(list) 2>/dev/null
+        exit 0
 
         """
     }
@@ -423,7 +424,7 @@ extension ForkServerParser {
         for fields in infos {
             let name = fields[0].hasPrefix("/") ? String(fields[0].dropFirst()) : fields[0]
             guard !name.isEmpty else { continue }
-            let ports = fields.count > 5 ? Array(Set(fields[5].split(separator: " ").compactMap { Int($0) })).sorted() : []
+            let ports = fields.count > 5 ? Array(Set(fields[5].split(separator: " ").compactMap(webPort))).sorted() : []
             let started = date(fields[1])
             var detail = ForkServerDetail(name: name,
                                           // Docker writes year 1 for a container never started.
@@ -434,6 +435,16 @@ extension ForkServerParser {
             result[name] = detail
         }
         return result
+    }
+
+    /// `8080/tcp=0.0.0.0=3000` → 3000: a page a browser elsewhere can open,
+    /// so TCP only and never a port the server keeps to itself.
+    static func webPort(_ value: Substring) -> Int? {
+        let parts = value.split(separator: "=", omittingEmptySubsequences: false)
+        guard parts.count == 3, parts[0].hasSuffix("/tcp"), let port = Int(parts[2]) else { return nil }
+        let ip = parts[1]
+        guard !ip.hasPrefix("127."), ip != "::1", ip != "localhost" else { return nil }
+        return port
     }
 
     /// RFC 3339 with or without nanoseconds.

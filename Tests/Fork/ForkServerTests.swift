@@ -97,7 +97,7 @@ enum ForkServerTests {
 
     /// What bloc answered on 2026-12-21, trimmed.
     private static let details = """
-    info=/immich_server\t2026-12-21T16:02:55.632355482Z\t1\tghcr.io/immich-app/immich-server:v4\tsha256:aa\t2283 2283 
+    info=/immich_server\t2026-12-21T16:02:55.632355482Z\t1\tghcr.io/immich-app/immich-server:v4\tsha256:aa\t2283/tcp=0.0.0.0=2283 2283/tcp=::=2283 53/udp=0.0.0.0=53 5000/tcp=127.0.0.1=5000 
     info=/immich_redis\t2026-12-21T16:02:54.205563484Z\t0\tdocker.io/valkey/valkey:9@sha256:3add\tsha256:bb\t
     info=/never\t0001-01-01T00:00:00Z\t0\tbusybox\tsha256:cc\t
     image=sha256:aa\t2026-12-18T14:18:38.634126333Z
@@ -111,13 +111,14 @@ enum ForkServerTests {
         let found = ForkServerParser.details(from: details)
         let server = found["immich_server"]
         suite.expect(server?.restarts == 1 && server?.ports == [2283] && server?.image == "immich-server:v4",
-                     "restarts, ports once each, the image without its registry")
+                     "restarts, TCP ports reachable from elsewhere once each, the image without its registry")
         suite.expect(server?.startedAt == Date(timeIntervalSince1970: 1_797_868_975), "nanoseconds are dropped from a start")
         suite.expect(server?.imageCreated != nil && found["immich_redis"]?.imageCreated == nil, "the image date when Docker gave it")
         suite.expect(server?.cpu.map { abs($0 - 0.0021) < 1e-9 } == true
                         && server?.memory.map { abs($0 - 550.1 * 1_048_576) < 1 } == true, "what it uses")
         suite.expect(found["immich_redis"]?.image == "valkey:9" && found["immich_redis"]?.ports == [], "a pinned digest is dropped")
         suite.expect(found["never"]?.startedAt == nil, "a container never started has no start")
+        suite.expect(C.detailsScript(names: ["a"])?.contains("exit 0") == true, "one container gone does not lose the others")
         suite.expect(ForkServerParser.bytes("1.5GB") == 1.5e9 && ForkServerParser.bytes("12kB") == 12_000
                         && ForkServerParser.bytes("abc") == nil, "decimal units too")
 

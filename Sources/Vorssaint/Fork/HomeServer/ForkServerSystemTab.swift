@@ -119,7 +119,10 @@ struct ForkServerPage: View {
                         .opacity(server.isRefreshing ? 0.4 : 1)
                 }
             })
-            .onAppear { server.viewDidAppear() }
+            .onAppear {
+                server.viewDidAppear()
+                if state.openApp != nil { service.setPageLayer(.system) { state.closeApp() } }
+            }
             .onDisappear {
                 server.viewDidDisappear()
                 state.closeApp()

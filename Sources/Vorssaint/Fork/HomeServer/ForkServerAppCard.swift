@@ -158,7 +158,7 @@ struct ForkServerAppCard: View {
                         .lineLimit(1)
                 }
             }
-            .disabled(server.acting != nil)
+            .disabled(server.acting != nil || !ForkServerCommand.isSafeName(container.name))
         }
     }
 

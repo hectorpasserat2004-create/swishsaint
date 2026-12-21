@@ -36,6 +36,11 @@ final class ForkServerService: ObservableObject {
     private var lastAttempt: Date?
     private var viewers = 0
     private var detailNames: [String] = []
+    /// Which details read is the latest: an older one changes nothing.
+    private var detailsToken = 0
+    /// Asked for while one was on its way (after a button): read again then.
+    private var refreshAgain = false
+    private var detailsAgain = false
 
     private init() {}
 
@@ -81,10 +86,13 @@ final class ForkServerService: ObservableObject {
 
     func openDetails(of app: ForkServerSnapshot.App) {
         precondition(Thread.isMainThread)
-        detailNames = app.containers.map(\.name)
+        // A name the scripts would refuse is left out, never the whole card.
+        detailNames = app.containers.map(\.name).filter(ForkServerCommand.isSafeName)
         details = [:]
-        detailsFailure = nil
+        detailsFailure = detailNames.isEmpty ? .unreadable : nil
         actionFailed = nil
+        detailsToken += 1
+        isLoadingDetails = false
         loadDetails()
         loadWebHost()
     }
@@ -94,7 +102,9 @@ final class ForkServerService: ObservableObject {
         detailNames = []
         details = [:]
         detailsFailure = nil
+        detailsToken += 1
         isLoadingDetails = false
+        detailsAgain = false
     }
 
     /// Restart, stop or start one container, then look again.
@@ -107,21 +117,30 @@ final class ForkServerService: ObservableObject {
         run(script, address: address, timeout: ForkServerCommand.actionTimeout) { [weak self] raw in
             guard let self else { return }
             self.acting = nil
-            if raw.status != 0 || raw.timedOut { self.actionFailed = name }
-            self.refresh()
-            if !self.detailNames.isEmpty { self.loadDetails() }
+            // Past the wait, Docker is often still at it: look again rather
+            // than call it a failure.
+            if raw.status != 0, !raw.timedOut { self.actionFailed = name }
+            self.lookAgain()
         }
+    }
+
+    /// After a button: the state it left, even if a look was on its way.
+    private func lookAgain() {
+        if isRefreshing { refreshAgain = true } else { refresh() }
+        guard !detailNames.isEmpty else { return }
+        if isLoadingDetails { detailsAgain = true } else { loadDetails() }
     }
 
     private func loadDetails() {
         guard isEnabled, !isLoadingDetails, let address,
               let script = ForkServerCommand.detailsScript(names: detailNames) else { return }
         isLoadingDetails = true
-        let names = detailNames
+        detailsAgain = false
+        let token = detailsToken
         run(script, address: address, timeout: ForkServerCommand.timeout) { [weak self] raw in
-            guard let self else { return }
+            guard let self, self.detailsToken == token else { return }
             self.isLoadingDetails = false
-            guard self.detailNames == names else { return }
+            defer { if self.detailsAgain { self.loadDetails() } }
             let found = raw.status == 0 && !raw.timedOut ? ForkServerParser.details(from: raw.output) : [:]
             if found.isEmpty {
                 self.detailsFailure = ForkServerParser.failure(status: raw.status, error: raw.error, timedOut: raw.timedOut)
@@ -166,6 +185,7 @@ final class ForkServerService: ObservableObject {
         acting = nil
         actionFailed = nil
         webHost = nil
+        refreshAgain = false
     }
 
     private var interval: TimeInterval { ForkServerRules.interval(failing: failure != nil) }
@@ -192,6 +212,7 @@ final class ForkServerService: ObservableObject {
         timer?.invalidate()
         timer = nil
         isRefreshing = true
+        refreshAgain = false
         lastAttempt = Date()
         run(ForkServerCommand.script, address: address, timeout: ForkServerCommand.timeout) { [weak self] raw in
             guard let self else { return }
@@ -204,7 +225,9 @@ final class ForkServerService: ObservableObject {
             } else {
                 self.failure = ForkServerParser.failure(status: raw.status, error: raw.error, timedOut: raw.timedOut)
             }
-            if self.isEnabled, self.viewers > 0 { self.schedule(after: self.interval) }
+            if self.refreshAgain { self.refresh() } else if self.isEnabled, self.viewers > 0 {
+                self.schedule(after: self.interval)
+            }
         }
     }
 
