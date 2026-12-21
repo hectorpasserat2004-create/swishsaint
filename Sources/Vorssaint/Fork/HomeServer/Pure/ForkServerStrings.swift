@@ -44,6 +44,18 @@ struct ForkServerStrings {
     let openFeatureSettings: String
     let runningCount: String
     let attentionCount: String
+    let back: String
+    let runningSince: String
+    let restartCount: String
+    let imageDate: String
+    let restartAction: String
+    let stopAction: String
+    let startAction: String
+    let confirm: String
+    let working: String
+    let actionFailed: String
+    let openWeb: String
+    let detailsLoading: String
 
     static func strings(_ language: AppLanguage) -> ForkServerStrings {
         switch language {
@@ -102,7 +114,19 @@ struct ForkServerStrings {
         refresh: "Refresh",
         openFeatureSettings: "Server Settings…",
         runningCount: "%@ running",
-        attentionCount: "%@ to check")
+        attentionCount: "%@ to check",
+        back: "Back",
+        runningSince: "Running for %@",
+        restartCount: "Restarted on its own: %@",
+        imageDate: "Image from %@",
+        restartAction: "Restart",
+        stopAction: "Stop",
+        startAction: "Start",
+        confirm: "Confirm",
+        working: "Working…",
+        actionFailed: "That didn’t go through",
+        openWeb: "Open in the browser",
+        detailsLoading: "Reading the details…")
 
     static let ptBR = ForkServerStrings(
         featureTitle: "Servidor doméstico",
@@ -141,7 +165,19 @@ struct ForkServerStrings {
         refresh: "Atualizar",
         openFeatureSettings: "Ajustes do servidor…",
         runningCount: "%@ rodando",
-        attentionCount: "%@ a verificar")
+        attentionCount: "%@ a verificar",
+        back: "Voltar",
+        runningSince: "Rodando há %@",
+        restartCount: "Reinícios automáticos: %@",
+        imageDate: "Imagem de %@",
+        restartAction: "Reiniciar",
+        stopAction: "Parar",
+        startAction: "Iniciar",
+        confirm: "Confirmar",
+        working: "Em andamento…",
+        actionFailed: "Não deu certo",
+        openWeb: "Abrir no navegador",
+        detailsLoading: "Lendo os detalhes…")
 
     static let tr = ForkServerStrings(
         featureTitle: "Ev sunucusu",
@@ -180,7 +216,19 @@ struct ForkServerStrings {
         refresh: "Yenile",
         openFeatureSettings: "Sunucu ayarları…",
         runningCount: "%@ çalışıyor",
-        attentionCount: "%@ kontrol edilmeli")
+        attentionCount: "%@ kontrol edilmeli",
+        back: "Geri",
+        runningSince: "%@ süredir çalışıyor",
+        restartCount: "Kendiliğinden yeniden başlama: %@",
+        imageDate: "İmaj tarihi %@",
+        restartAction: "Yeniden başlat",
+        stopAction: "Durdur",
+        startAction: "Başlat",
+        confirm: "Onayla",
+        working: "Yapılıyor…",
+        actionFailed: "İşlem tamamlanamadı",
+        openWeb: "Tarayıcıda aç",
+        detailsLoading: "Ayrıntılar okunuyor…")
 
     static let ru = ForkServerStrings(
         featureTitle: "Домашний сервер",
@@ -219,7 +267,19 @@ struct ForkServerStrings {
         refresh: "Обновить",
         openFeatureSettings: "Настройки сервера…",
         runningCount: "Работает: %@",
-        attentionCount: "Проверить: %@")
+        attentionCount: "Проверить: %@",
+        back: "Назад",
+        runningSince: "Работает %@",
+        restartCount: "Сам перезапускался: %@",
+        imageDate: "Образ от %@",
+        restartAction: "Перезапустить",
+        stopAction: "Остановить",
+        startAction: "Запустить",
+        confirm: "Подтвердить",
+        working: "Выполняется…",
+        actionFailed: "Не получилось",
+        openWeb: "Открыть в браузере",
+        detailsLoading: "Чтение подробностей…")
 
     static let es = ForkServerStrings(
         featureTitle: "Servidor doméstico",
@@ -258,7 +318,19 @@ struct ForkServerStrings {
         refresh: "Actualizar",
         openFeatureSettings: "Ajustes del servidor…",
         runningCount: "%@ en marcha",
-        attentionCount: "%@ por revisar")
+        attentionCount: "%@ por revisar",
+        back: "Atrás",
+        runningSince: "En marcha desde hace %@",
+        restartCount: "Reinicios solos: %@",
+        imageDate: "Imagen del %@",
+        restartAction: "Reiniciar",
+        stopAction: "Detener",
+        startAction: "Iniciar",
+        confirm: "Confirmar",
+        working: "En curso…",
+        actionFailed: "No se pudo hacer",
+        openWeb: "Abrir en el navegador",
+        detailsLoading: "Leyendo los detalles…")
 
     static let sk = ForkServerStrings(
         featureTitle: "Domáci server",
@@ -297,7 +369,19 @@ struct ForkServerStrings {
         refresh: "Obnoviť",
         openFeatureSettings: "Nastavenia servera…",
         runningCount: "Beží: %@",
-        attentionCount: "Skontrolovať: %@")
+        attentionCount: "Skontrolovať: %@",
+        back: "Späť",
+        runningSince: "Beží %@",
+        restartCount: "Sám sa reštartoval: %@",
+        imageDate: "Obraz z %@",
+        restartAction: "Reštartovať",
+        stopAction: "Zastaviť",
+        startAction: "Spustiť",
+        confirm: "Potvrdiť",
+        working: "Prebieha…",
+        actionFailed: "Nepodarilo sa",
+        openWeb: "Otvoriť v prehliadači",
+        detailsLoading: "Čítajú sa podrobnosti…")
 
     static let de = ForkServerStrings(
         featureTitle: "Heimserver",
@@ -336,7 +420,19 @@ struct ForkServerStrings {
         refresh: "Aktualisieren",
         openFeatureSettings: "Servereinstellungen…",
         runningCount: "%@ laufen",
-        attentionCount: "%@ prüfen")
+        attentionCount: "%@ prüfen",
+        back: "Zurück",
+        runningSince: "Läuft seit %@",
+        restartCount: "Von selbst neu gestartet: %@",
+        imageDate: "Image vom %@",
+        restartAction: "Neu starten",
+        stopAction: "Stoppen",
+        startAction: "Starten",
+        confirm: "Bestätigen",
+        working: "Läuft…",
+        actionFailed: "Das hat nicht geklappt",
+        openWeb: "Im Browser öffnen",
+        detailsLoading: "Details werden gelesen…")
 
     static let fr = ForkServerStrings(
         featureTitle: "Serveur maison",
@@ -375,7 +471,19 @@ struct ForkServerStrings {
         refresh: "Actualiser",
         openFeatureSettings: "Réglages du serveur…",
         runningCount: "%@ en marche",
-        attentionCount: "%@ à surveiller")
+        attentionCount: "%@ à surveiller",
+        back: "Retour",
+        runningSince: "En marche depuis %@",
+        restartCount: "Redémarrages tout seul\u{00A0}: %@",
+        imageDate: "Image du %@",
+        restartAction: "Redémarrer",
+        stopAction: "Arrêter",
+        startAction: "Démarrer",
+        confirm: "Confirmer",
+        working: "En cours…",
+        actionFailed: "Ça n’a pas marché",
+        openWeb: "Ouvrir dans le navigateur",
+        detailsLoading: "Lecture des détails…")
 
     static let it = ForkServerStrings(
         featureTitle: "Server di casa",
@@ -414,7 +522,19 @@ struct ForkServerStrings {
         refresh: "Aggiorna",
         openFeatureSettings: "Impostazioni server…",
         runningCount: "%@ attivi",
-        attentionCount: "%@ da controllare")
+        attentionCount: "%@ da controllare",
+        back: "Indietro",
+        runningSince: "Attivo da %@",
+        restartCount: "Riavvii da solo: %@",
+        imageDate: "Immagine del %@",
+        restartAction: "Riavvia",
+        stopAction: "Ferma",
+        startAction: "Avvia",
+        confirm: "Conferma",
+        working: "In corso…",
+        actionFailed: "Non è andato a buon fine",
+        openWeb: "Apri nel browser",
+        detailsLoading: "Lettura dei dettagli…")
 
     static let ja = ForkServerStrings(
         featureTitle: "自宅サーバー",
@@ -453,7 +573,19 @@ struct ForkServerStrings {
         refresh: "更新",
         openFeatureSettings: "サーバー設定…",
         runningCount: "%@ 実行中",
-        attentionCount: "%@ 件要確認")
+        attentionCount: "%@ 件要確認",
+        back: "戻る",
+        runningSince: "稼働時間 %@",
+        restartCount: "自動再起動: %@",
+        imageDate: "イメージ作成日 %@",
+        restartAction: "再起動",
+        stopAction: "停止",
+        startAction: "起動",
+        confirm: "確認",
+        working: "実行中…",
+        actionFailed: "実行できませんでした",
+        openWeb: "ブラウザで開く",
+        detailsLoading: "詳細を読み込み中…")
 
     static let ko = ForkServerStrings(
         featureTitle: "홈 서버",
@@ -492,7 +624,19 @@ struct ForkServerStrings {
         refresh: "새로 고침",
         openFeatureSettings: "서버 설정…",
         runningCount: "%@ 실행 중",
-        attentionCount: "%@개 확인 필요")
+        attentionCount: "%@개 확인 필요",
+        back: "뒤로",
+        runningSince: "%@째 실행 중",
+        restartCount: "자동 재시작: %@",
+        imageDate: "이미지 날짜 %@",
+        restartAction: "재시작",
+        stopAction: "중지",
+        startAction: "시작",
+        confirm: "확인",
+        working: "진행 중…",
+        actionFailed: "실행하지 못했습니다",
+        openWeb: "브라우저에서 열기",
+        detailsLoading: "세부 정보 읽는 중…")
 
     static let uk = ForkServerStrings(
         featureTitle: "Домашній сервер",
@@ -531,7 +675,19 @@ struct ForkServerStrings {
         refresh: "Оновити",
         openFeatureSettings: "Параметри сервера…",
         runningCount: "Працює: %@",
-        attentionCount: "Перевірити: %@")
+        attentionCount: "Перевірити: %@",
+        back: "Назад",
+        runningSince: "Працює %@",
+        restartCount: "Сам перезапускався: %@",
+        imageDate: "Образ від %@",
+        restartAction: "Перезапустити",
+        stopAction: "Зупинити",
+        startAction: "Запустити",
+        confirm: "Підтвердити",
+        working: "Виконується…",
+        actionFailed: "Не вдалося",
+        openWeb: "Відкрити в браузері",
+        detailsLoading: "Читання подробиць…")
 
     static let zhHans = ForkServerStrings(
         featureTitle: "家用服务器",
@@ -570,7 +726,19 @@ struct ForkServerStrings {
         refresh: "刷新",
         openFeatureSettings: "服务器设置…",
         runningCount: "%@ 运行中",
-        attentionCount: "%@ 个需检查")
+        attentionCount: "%@ 个需检查",
+        back: "返回",
+        runningSince: "已运行 %@",
+        restartCount: "自动重启：%@",
+        imageDate: "镜像日期 %@",
+        restartAction: "重启",
+        stopAction: "停止",
+        startAction: "启动",
+        confirm: "确认",
+        working: "进行中…",
+        actionFailed: "操作未成功",
+        openWeb: "在浏览器中打开",
+        detailsLoading: "正在读取详情…")
 
     static let zhTW = ForkServerStrings(
         featureTitle: "家用伺服器",
@@ -609,7 +777,19 @@ struct ForkServerStrings {
         refresh: "重新整理",
         openFeatureSettings: "伺服器設定…",
         runningCount: "%@ 執行中",
-        attentionCount: "%@ 個需檢查")
+        attentionCount: "%@ 個需檢查",
+        back: "返回",
+        runningSince: "已執行 %@",
+        restartCount: "自動重新啟動：%@",
+        imageDate: "映像檔日期 %@",
+        restartAction: "重新啟動",
+        stopAction: "停止",
+        startAction: "啟動",
+        confirm: "確認",
+        working: "進行中…",
+        actionFailed: "操作未成功",
+        openWeb: "在瀏覽器中打開",
+        detailsLoading: "正在讀取詳細資料…")
 
     static let zhHK = ForkServerStrings(
         featureTitle: "家用伺服器",
@@ -648,5 +828,17 @@ struct ForkServerStrings {
         refresh: "重新整理",
         openFeatureSettings: "伺服器設定…",
         runningCount: "%@ 執行中",
-        attentionCount: "%@ 個需檢查")
+        attentionCount: "%@ 個需檢查",
+        back: "返回",
+        runningSince: "已執行 %@",
+        restartCount: "自動重新啟動：%@",
+        imageDate: "映像檔日期 %@",
+        restartAction: "重新啟動",
+        stopAction: "停止",
+        startAction: "啟動",
+        confirm: "確認",
+        working: "進行中…",
+        actionFailed: "操作未成功",
+        openWeb: "在瀏覽器中打開",
+        detailsLoading: "正在讀取詳細資料…")
 }

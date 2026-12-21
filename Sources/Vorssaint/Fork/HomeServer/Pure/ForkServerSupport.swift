@@ -317,3 +317,160 @@ extension ForkServerStrings {
         }
     }
 }
+
+// MARK: - An app's card and its buttons
+
+/// What a container can be asked to do from its card.
+enum ForkServerAction: String, CaseIterable {
+    case restart, stop, start
+
+    /// Stopping or restarting cuts the app off for whoever uses it: the
+    /// button asks twice.
+    var asksFirst: Bool { self != .start }
+}
+
+/// A container's card: since when, how often it restarted on its own,
+/// what it uses, what it runs and where it answers.
+struct ForkServerDetail: Equatable {
+    let name: String
+    let startedAt: Date?
+    let restarts: Int
+    /// `ghcr.io/immich-app/immich-server:v4` → `immich-server:v4`.
+    let image: String
+    let imageCreated: Date?
+    /// Host ports published, each one a page to open.
+    let ports: [Int]
+    var cpu: Double? = nil
+    /// Bytes.
+    var memory: Double? = nil
+}
+
+extension ForkServerCommand {
+    static let actionTimeout: TimeInterval = 45
+
+    /// A name the server gave, checked again before it goes in a script:
+    /// letters, digits, `_`, `.`, `-`, never a leading `-`.
+    static func isSafeName(_ name: String) -> Bool {
+        let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-")
+        return !name.isEmpty && name.utf8.count <= 128 && !name.hasPrefix("-")
+            && name.unicodeScalars.allSatisfy { allowed.contains($0) }
+    }
+
+    private static func quoted(_ names: [String]) -> String? {
+        guard !names.isEmpty, names.allSatisfy(isSafeName) else { return nil }
+        return names.map { "'\($0)'" }.joined(separator: " ")
+    }
+
+    /// Reads only: each container's start, restarts, image and ports, its
+    /// image's date, then one reading of what it uses (about two seconds).
+    static func detailsScript(names: [String]) -> String? {
+        guard let list = quoted(names) else { return nil }
+        let info = "{{.Name}}\t{{.State.StartedAt}}\t{{.RestartCount}}\t{{.Config.Image}}\t{{.Image}}\t"
+            + "{{range $p, $c := .NetworkSettings.Ports}}{{if $c}}{{(index $c 0).HostPort}} {{end}}{{end}}"
+        return """
+        docker inspect --format '\(info)' \(list) 2>/dev/null | sed 's/^/info=/'
+        docker image inspect --format 'image={{.Id}}\t{{.Created}}' $(docker inspect --format '{{.Image}}' \(list) 2>/dev/null) 2>/dev/null
+        docker stats --no-stream --format 'stat={{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}' \(list) 2>/dev/null
+
+        """
+    }
+
+    static func actionScript(_ action: ForkServerAction, name: String) -> String? {
+        guard let target = quoted([name]) else { return nil }
+        return "docker \(action.rawValue) \(target) >/dev/null\n"
+    }
+
+    /// `ssh -G` prints the options it would use: the name a browser can
+    /// reach, also when the address is a `Host` alias.
+    static func hostname(fromConfig output: String) -> String? {
+        for line in output.split(whereSeparator: \.isNewline) where line.hasPrefix("hostname ") {
+            let name = line.dropFirst("hostname ".count).trimmingCharacters(in: .whitespaces)
+            return name.isEmpty ? nil : name
+        }
+        return nil
+    }
+
+    /// The host of `user@host`.
+    static func host(of address: String) -> String {
+        address.split(separator: "@").last.map(String.init) ?? address
+    }
+
+    static func webURL(host: String, port: Int) -> URL? {
+        guard (1...65_535).contains(port) else { return nil }
+        let bracketed = host.contains(":") ? "[\(host)]" : host
+        return URL(string: "http://\(bracketed):\(port)")
+    }
+}
+
+extension ForkServerParser {
+    static func details(from output: String) -> [String: ForkServerDetail] {
+        var images: [String: Date] = [:]
+        var stats: [String: (Double?, Double?)] = [:]
+        var infos: [[String]] = []
+        for line in output.split(whereSeparator: \.isNewline) {
+            guard let equals = line.firstIndex(of: "=") else { continue }
+            let key = line[..<equals]
+            let fields = line[line.index(after: equals)...].split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            switch key {
+            case "info" where fields.count >= 5: infos.append(fields)
+            case "image" where fields.count >= 2: images[fields[0]] = date(fields[1])
+            case "stat" where fields.count >= 3:
+                stats[fields[0]] = (percent(fields[1]), bytes(fields[2].split(separator: "/").first.map(String.init) ?? ""))
+            default: continue
+            }
+        }
+        var result: [String: ForkServerDetail] = [:]
+        for fields in infos {
+            let name = fields[0].hasPrefix("/") ? String(fields[0].dropFirst()) : fields[0]
+            guard !name.isEmpty else { continue }
+            let ports = fields.count > 5 ? Array(Set(fields[5].split(separator: " ").compactMap { Int($0) })).sorted() : []
+            let started = date(fields[1])
+            var detail = ForkServerDetail(name: name,
+                                          // Docker writes year 1 for a container never started.
+                                          startedAt: started.flatMap { $0.timeIntervalSince1970 > 0 ? $0 : nil },
+                                          restarts: Int(fields[2]) ?? 0, image: shortImage(fields[3]),
+                                          imageCreated: images[fields[4]], ports: ports)
+            if let stat = stats[name] { detail.cpu = stat.0; detail.memory = stat.1 }
+            result[name] = detail
+        }
+        return result
+    }
+
+    /// RFC 3339 with or without nanoseconds.
+    static func date(_ value: String) -> Date? {
+        let trimmed = value.trimmingCharacters(in: .whitespaces)
+        guard let t = trimmed.firstIndex(of: "T") else { return nil }
+        var text = trimmed
+        if let dot = trimmed[t...].firstIndex(of: ".") {
+            let zone = trimmed[dot...].firstIndex { $0 == "Z" || $0 == "+" || $0 == "-" } ?? trimmed.endIndex
+            text = String(trimmed[..<dot]) + String(trimmed[zone...])
+        }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.date(from: text)
+    }
+
+    /// `0.83%` → 0.0083.
+    static func percent(_ value: String) -> Double? {
+        let number = value.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "%", with: "")
+        return Double(number).map { max(0, $0 / 100) }
+    }
+
+    /// `549.9MiB` → bytes; Docker writes binary (KiB…) and decimal (kB…) units.
+    static func bytes(_ value: String) -> Double? {
+        let text = value.trimmingCharacters(in: .whitespaces)
+        let units: [(String, Double)] = [("TiB", 1_099_511_627_776), ("GiB", 1_073_741_824), ("MiB", 1_048_576),
+                                         ("KiB", 1_024), ("TB", 1e12), ("GB", 1e9), ("MB", 1e6), ("kB", 1e3), ("B", 1)]
+        for (unit, factor) in units where text.hasSuffix(unit) {
+            return Double(text.dropLast(unit.count)).map { $0 * factor }
+        }
+        return nil
+    }
+
+    /// Drops the registry, the owner and a pinned digest: what the app is,
+    /// and its tag.
+    static func shortImage(_ image: String) -> String {
+        let pinned = image.split(separator: "@").first.map(String.init) ?? image
+        return pinned.split(separator: "/").last.map(String.init) ?? pinned
+    }
+}

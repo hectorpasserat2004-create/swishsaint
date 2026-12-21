@@ -18,8 +18,23 @@ extension View {
 final class ForkServerTabState: ObservableObject {
     enum Tab { case mac, server }
     static let shared = ForkServerTabState()
-    @Published var tab = Tab.mac
+    @Published var tab = Tab.mac {
+        didSet { if tab == .mac { closeApp() } }
+    }
+    /// The app whose card is open, in the Server tab.
+    @Published private(set) var openApp: String?
     private init() {}
+
+    func open(_ app: ForkServerSnapshot.App) {
+        openApp = app.name
+        ForkServerService.shared.openDetails(of: app)
+    }
+
+    func closeApp() {
+        guard openApp != nil else { return }
+        openApp = nil
+        ForkServerService.shared.closeDetails()
+    }
 }
 
 /// The System page, or the server in its place, with the two tabs at the
@@ -87,22 +102,40 @@ struct ForkServerPage: View {
     private var text: ForkServerStrings { ForkServerStrings.strings(l10n.language) }
     private var locale: Locale { l10n.language.formattingLocale() }
 
+    @ObservedObject private var state = ForkServerTabState.shared
+
     var body: some View {
         content
             .frame(width: size.width, height: size.height, alignment: .top)
-            .notchBand(leading: { ForkServerTabs(page: nil) }, trailing: {
+            .notchBand(leading: {
+                if state.openApp != nil {
+                    NotchIconButton(symbol: "chevron.left", title: text.back) { state.closeApp() }
+                } else {
+                    ForkServerTabs(page: nil)
+                }
+            }, trailing: {
                 if server.address != nil {
                     NotchIconButton(symbol: "arrow.clockwise", title: text.refresh) { server.refreshNow() }
                         .opacity(server.isRefreshing ? 0.4 : 1)
                 }
             })
             .onAppear { server.viewDidAppear() }
-            .onDisappear { server.viewDidDisappear() }
+            .onDisappear {
+                server.viewDidDisappear()
+                state.closeApp()
+                service.setPageLayer(.system, close: nil)
+            }
+            // Escape leaves the card first, then the island.
+            .onChange(of: state.openApp) { _, app in
+                service.setPageLayer(.system, close: app == nil ? nil : { state.closeApp() })
+            }
     }
 
     @ViewBuilder
     private var content: some View {
-        if let snapshot = server.snapshot {
+        if let name = state.openApp, let app = server.snapshot?.apps.first(where: { $0.name == name }) {
+            ForkServerAppCard(app: app, service: service)
+        } else if let snapshot = server.snapshot {
             ScrollView {
                 VStack(spacing: NotchLayout.clipboardCardSpacing) {
                     header(snapshot, stale: server.failure != nil)
@@ -255,7 +288,7 @@ struct ForkServerPage: View {
         let detail = app.trouble.map { trouble in
             app.containers.count > 1 ? "\(trouble.name): \(text.state(trouble))" : text.state(trouble)
         }
-        return VStack(alignment: .leading, spacing: 2) {
+        return Button { state.open(app) } label: { VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
                 Circle()
                     .fill(tint)
@@ -284,7 +317,11 @@ struct ForkServerPage: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(NotchControlSurface(cornerRadius: 12, interactive: false))
+        .modifier(NotchControlSurface(cornerRadius: 12))
+        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(.isButton)
         .help(app.containers.map { "\($0.name): \(text.state($0))" }.joined(separator: "\n"))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(app.name)
