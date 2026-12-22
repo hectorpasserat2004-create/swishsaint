@@ -66,7 +66,7 @@ struct ForkServerAppCard: View {
                         .modifier(NotchControlSurface(cornerRadius: 11))
                         .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(NotchButtonStyle(cornerRadius: 11))
                 .help(text.openWeb)
                 .accessibilityLabel(text.openWeb)
                 .accessibilityValue(ForkServerCommand.pageLabel(url))

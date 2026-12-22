@@ -323,10 +323,10 @@ struct ForkServerPage: View {
         .modifier(NotchControlSurface(cornerRadius: 12))
         .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(.isButton)
-        .help(app.containers.map { "\($0.name): \(text.state($0))" }.joined(separator: "\n"))
+        .buttonStyle(NotchButtonStyle(cornerRadius: 12))
         .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { state.open(app) }
         .accessibilityLabel(app.name)
         .accessibilityValue(detail ?? String(format: text.runningCount, count))
     }
