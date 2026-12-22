@@ -98,8 +98,22 @@ enum ForkServerTests {
     /// What bloc answered on 2026-12-21, trimmed.
     private static let details = """
     info=/immich_server\t2026-12-21T16:02:55.632355482Z\t1\tghcr.io/immich-app/immich-server:v4\tsha256:aa\t2283/tcp=0.0.0.0=2283 2283/tcp=::=2283 53/udp=0.0.0.0=53 5000/tcp=127.0.0.1=5000 
-    info=/immich_redis\t2026-12-21T16:02:54.205563484Z\t0\tdocker.io/valkey/valkey:9@sha256:3add\tsha256:bb\t
+    info=/immich_redis\t2026-12-21T16:02:54.205563484Z\t0\tdocker.io/valkey/valkey:9@sha256:3add\tsha256:bb\t\t
     info=/never\t0001-01-01T00:00:00Z\t0\tbusybox\tsha256:cc\t
+    info=/filebrowser\t2026-12-22T12:00:00Z\t0\tfilebrowser/filebrowser:latest\tsha256:dd\t\thttps://files.example
+    hp=- Applications:
+    hp=    - Photos:
+    hp=        icon: immich.png
+    hp=        href: https://bloc.tail4810cb.ts.net:2283
+    hp=        container: immich_server
+    hp=    - Fichiers:
+    hp=        href: "https://bloc.tail4810cb.ts.net:8080" # behind Caddy
+    hp=        container: filebrowser
+    hp=    - Sans conteneur:
+    hp=        href: https://example.org
+    hp=    - Piège:
+    hp=        href: file:///etc/passwd
+    hp=        container: immich_redis
     image=sha256:aa\t2026-12-18T14:18:38.634126333Z
     stat=immich_server\t0.21%\t550.1MiB / 14.57GiB
     stat=immich_redis\t0.63%\t6.18MiB / 14.57GiB
@@ -133,6 +147,15 @@ enum ForkServerTests {
                      "stopping and restarting ask twice")
         suite.expect(C.hostname(fromConfig: "user bloc\nhostname 192.168.1.68\nport 22\n") == "192.168.1.68", "ssh -G gives the host")
         suite.expect(C.host(of: "bloc@bloc") == "bloc" && C.host(of: "server") == "server", "the host of an address")
+        suite.expect(server?.links.map(\.absoluteString) == ["https://bloc.tail4810cb.ts.net:2283"],
+                     "the page Homepage gives for a container")
+        suite.expect(found["filebrowser"]?.links.map(\.absoluteString) == ["https://files.example", "https://bloc.tail4810cb.ts.net:8080"],
+                     "its Homepage label first, then services.yaml, quotes and comment dropped")
+        suite.expect(found["immich_redis"]?.links == [], "only web pages, never another scheme")
+        suite.expect(C.pageLabel(URL(string: "https://bloc.tail4810cb.ts.net:3000")!) == ":3000"
+                        && C.pageLabel(URL(string: "https://bloc.tail4810cb.ts.net")!) == "bloc.tail4810cb.ts.net", "a button says its port or host")
+        suite.expect(C.detailsScript(names: ["a"])?.contains("services.yaml") == true, "Homepage's list is read")
+        suite.expect(C.webURL(host: "bloc", port: 443)?.absoluteString == "https://bloc", "port 443 is HTTPS")
         suite.expect(C.webURL(host: "bloc", port: 2283)?.absoluteString == "http://bloc:2283"
                         && C.webURL(host: "fe80::1", port: 80)?.absoluteString == "http://[fe80::1]:80"
                         && C.webURL(host: "bloc", port: 0) == nil, "a page per port")

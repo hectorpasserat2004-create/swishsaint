@@ -34,8 +34,15 @@ struct ForkServerAppCard: View {
         .notchScrollEdgeFade()
     }
 
-    private var ports: [Int] {
-        Array(Set(app.containers.flatMap { server.details[$0.name]?.ports ?? [] })).sorted()
+    /// The pages the server's Homepage gives for this app; without any,
+    /// the ports its containers publish.
+    private var pages: [URL] {
+        let details = app.containers.compactMap { server.details[$0.name] }
+        var links: [URL] = []
+        for url in details.flatMap(\.links) where !links.contains(url) { links.append(url) }
+        if !links.isEmpty { return links }
+        guard let host = server.webHost ?? server.address.map(ForkServerCommand.host(of:)) else { return [] }
+        return Array(Set(details.flatMap(\.ports))).sorted().compactMap { ForkServerCommand.webURL(host: host, port: $0) }
     }
 
     private var header: some View {
@@ -46,11 +53,13 @@ struct ForkServerAppCard: View {
                 .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 6)
-            ForEach(ports.prefix(3), id: \.self) { port in
-                Button { open(port) } label: {
-                    Label(":\(port)", systemImage: "safari")
+            ForEach(pages.prefix(3), id: \.self) { url in
+                Button { open(url) } label: {
+                    Label(ForkServerCommand.pageLabel(url), systemImage: "safari")
                         .font(.system(size: 10.5, weight: .medium))
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 8)
                         .frame(height: 22)
@@ -60,15 +69,13 @@ struct ForkServerAppCard: View {
                 .buttonStyle(.plain)
                 .help(text.openWeb)
                 .accessibilityLabel(text.openWeb)
-                .accessibilityValue(":\(port)")
+                .accessibilityValue(ForkServerCommand.pageLabel(url))
             }
         }
         .padding(.horizontal, 4)
     }
 
-    private func open(_ port: Int) {
-        guard let host = server.webHost ?? server.address.map(ForkServerCommand.host(of:)),
-              let url = ForkServerCommand.webURL(host: host, port: port) else { return }
+    private func open(_ url: URL) {
         service.perform { NSWorkspace.shared.open(url) }
     }
 
