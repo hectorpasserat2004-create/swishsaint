@@ -33,6 +33,7 @@ enum ForkSettingsPages {
             item(.macBackup, language: language),
             item(.menuCurtain, language: language),
             item(.pullRequests, language: language),
+            item(.homeServer, language: language),
         ], app: [ForkExtrasSettings.directoryItem(language: language)])
     }
 
@@ -64,6 +65,7 @@ extension ForkFeature {
         case .fileTranscription: return "file-transcription"
         case .menuCurtain: return "menu-curtain"
         case .pullRequests: return "pull-requests"
+        case .homeServer: return "home-server"
         }
     }
 
@@ -106,6 +108,9 @@ extension ForkFeature {
                     ForkMenuCurtainStrings.enUS.title, "menu bar", "hidden bar", "ice", "bartender"]
         case .pullRequests:
             return [text.pullRequestsSummary, "github", "pull request", "pr", "merge", "ci"]
+        case .homeServer:
+            return [text.homeServerSummary, ForkServerStrings.strings(language).cardTitle,
+                    ForkServerStrings.enUS.cardTitle, "ssh", "docker", "ubuntu", "linux", "homelab"]
         }
     }
 }
@@ -188,6 +193,8 @@ struct ForkFeatureSettingsPage: View {
             ForkMenuCurtainSettingsView()
         case .pullRequests:
             ForkPullRequestSettingsView()
+        case .homeServer:
+            ForkServerSettingsView()
         }
     }
 }
