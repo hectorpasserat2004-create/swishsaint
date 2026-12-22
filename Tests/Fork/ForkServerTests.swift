@@ -9,6 +9,7 @@ enum ForkServerTests {
         command(suite)
         parsing(suite)
         failures(suite)
+        card(suite)
         strings(suite)
     }
 
@@ -94,6 +95,72 @@ enum ForkServerTests {
         suite.expect(P.failure(status: 1, error: "", timedOut: false) == .unreadable, "the script failed on the server")
     }
 
+    /// What bloc answered on 2026-12-21, trimmed.
+    private static let details = """
+    info=/immich_server\t2026-12-21T16:02:55.632355482Z\t1\tghcr.io/immich-app/immich-server:v4\tsha256:aa\t2283/tcp=0.0.0.0=2283 2283/tcp=::=2283 53/udp=0.0.0.0=53 5000/tcp=127.0.0.1=5000 
+    info=/immich_redis\t2026-12-21T16:02:54.205563484Z\t0\tdocker.io/valkey/valkey:9@sha256:3add\tsha256:bb\t\t
+    info=/never\t0001-01-01T00:00:00Z\t0\tbusybox\tsha256:cc\t
+    info=/filebrowser\t2026-12-22T12:00:00Z\t0\tfilebrowser/filebrowser:latest\tsha256:dd\t\thttps://files.example
+    hp=- Applications:
+    hp=    - Photos:
+    hp=        icon: immich.png
+    hp=        href: https://bloc.tail4810cb.ts.net:2283
+    hp=        container: immich_server
+    hp=    - Fichiers:
+    hp=        href: "https://bloc.tail4810cb.ts.net:8080" # behind Caddy
+    hp=        container: filebrowser
+    hp=    - Sans conteneur:
+    hp=        href: https://example.org
+    hp=    - Piège:
+    hp=        href: file:///etc/passwd
+    hp=        container: immich_redis
+    image=sha256:aa\t2026-12-18T14:18:38.634126333Z
+    stat=immich_server\t0.21%\t550.1MiB / 14.57GiB
+    stat=immich_redis\t0.63%\t6.18MiB / 14.57GiB
+
+    """
+
+    private static func card(_ suite: TestSuite) {
+        typealias C = ForkServerCommand
+        let found = ForkServerParser.details(from: details)
+        let server = found["immich_server"]
+        suite.expect(server?.restarts == 1 && server?.ports == [2283] && server?.image == "immich-server:v4",
+                     "restarts, TCP ports reachable from elsewhere once each, the image without its registry")
+        suite.expect(server?.startedAt == Date(timeIntervalSince1970: 1_797_868_975), "nanoseconds are dropped from a start")
+        suite.expect(server?.imageCreated != nil && found["immich_redis"]?.imageCreated == nil, "the image date when Docker gave it")
+        suite.expect(server?.cpu.map { abs($0 - 0.0021) < 1e-9 } == true
+                        && server?.memory.map { abs($0 - 550.1 * 1_048_576) < 1 } == true, "what it uses")
+        suite.expect(found["immich_redis"]?.image == "valkey:9" && found["immich_redis"]?.ports == [], "a pinned digest is dropped")
+        suite.expect(found["never"]?.startedAt == nil, "a container never started has no start")
+        suite.expect(C.detailsScript(names: ["a"])?.contains("exit 0") == true, "one container gone does not lose the others")
+        suite.expect(ForkServerParser.bytes("1.5GB") == 1.5e9 && ForkServerParser.bytes("12kB") == 12_000
+                        && ForkServerParser.bytes("abc") == nil, "decimal units too")
+
+        suite.expect(C.detailsScript(names: ["immich_server", "immich_redis"])?.contains("'immich_server' 'immich_redis'") == true,
+                     "names go in quoted")
+        for bad in ["x; rm -rf /", "-f", "a'b", "", "a b", "$(id)"] {
+            suite.expect(C.detailsScript(names: ["ok", bad]) == nil && C.actionScript(.stop, name: bad) == nil,
+                         "\(bad) never reaches a script")
+        }
+        suite.expect(C.actionScript(.restart, name: "immich_server") == "docker restart 'immich_server' >/dev/null\n", "the restart")
+        suite.expect(ForkServerAction.stop.asksFirst && ForkServerAction.restart.asksFirst && !ForkServerAction.start.asksFirst,
+                     "stopping and restarting ask twice")
+        suite.expect(C.hostname(fromConfig: "user bloc\nhostname 192.168.1.68\nport 22\n") == "192.168.1.68", "ssh -G gives the host")
+        suite.expect(C.host(of: "bloc@bloc") == "bloc" && C.host(of: "server") == "server", "the host of an address")
+        suite.expect(server?.links.map(\.absoluteString) == ["https://bloc.tail4810cb.ts.net:2283"],
+                     "the page Homepage gives for a container")
+        suite.expect(found["filebrowser"]?.links.map(\.absoluteString) == ["https://files.example", "https://bloc.tail4810cb.ts.net:8080"],
+                     "its Homepage label first, then services.yaml, quotes and comment dropped")
+        suite.expect(found["immich_redis"]?.links == [], "only web pages, never another scheme")
+        suite.expect(C.pageLabel(URL(string: "https://bloc.tail4810cb.ts.net:3000")!) == ":3000"
+                        && C.pageLabel(URL(string: "https://bloc.tail4810cb.ts.net")!) == "bloc.tail4810cb.ts.net", "a button says its port or host")
+        suite.expect(C.detailsScript(names: ["a"])?.contains("services.yaml") == true, "Homepage's list is read")
+        suite.expect(C.webURL(host: "bloc", port: 443)?.absoluteString == "https://bloc", "port 443 is HTTPS")
+        suite.expect(C.webURL(host: "bloc", port: 2283)?.absoluteString == "http://bloc:2283"
+                        && C.webURL(host: "fe80::1", port: 80)?.absoluteString == "http://[fe80::1]:80"
+                        && C.webURL(host: "bloc", port: 0) == nil, "a page per port")
+    }
+
     private static func strings(_ suite: TestSuite) {
         let all = AppLanguage.allCases.map(ForkServerStrings.strings)
         suite.expect(all.allSatisfy { strings in
@@ -103,7 +170,7 @@ enum ForkServerTests {
             }
         }, "every server text exists in every language, without an em dash")
         suite.expect(all.allSatisfy { text in
-            [text.connected, text.offlineSince, text.upSince, text.runningCount, text.attentionCount].allSatisfy { $0.components(separatedBy: "%@").count == 2 }
+            [text.connected, text.offlineSince, text.upSince, text.runningCount, text.attentionCount, text.runningSince, text.restartCount, text.imageDate].allSatisfy { $0.components(separatedBy: "%@").count == 2 }
         }, "the texts that take a value take one in every language")
         suite.expect(AppLanguage.allCases.allSatisfy { !ForkServerRules.duration(3 * 86_400 + 7_200, locale: $0.formattingLocale()).isEmpty },
                      "an uptime reads in every language")
