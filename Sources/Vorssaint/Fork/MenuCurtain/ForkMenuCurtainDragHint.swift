@@ -122,6 +122,7 @@ final class ForkMenuCurtainDragHint {
         generation += 1
         timer?.invalidate()
         timer = nil
+        ForkMenuCurtain.iconsMoved()
         // The icon lands a moment after the release: the zones stay that long.
         let current = generation
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in

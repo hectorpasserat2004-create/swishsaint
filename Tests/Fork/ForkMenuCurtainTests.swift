@@ -33,6 +33,13 @@ enum ForkMenuCurtainTests {
                      "an app is hidden only with every icon left of Curtain's; its own app, macOS's items and icons elsewhere are not sorted")
         suite.expect(ForkMenuCurtainLayout.remembering(["a": false], over: ["a": true, "b": true]) == ["a": false, "b": true],
                      "a new read wins, an app missing from it keeps its side")
+        suite.expect(ForkMenuCurtainLayout.lateArrivals(read: ["new.app": true, "known.app": true, "moved.app": false,
+                                                               "own.app": true],
+                                                        known: ["known.app": true, "moved.app": true], own: "own.app")
+                         == ["new.app"],
+                     "after hiding at once from the known sides, only an app newly on the left is left to hide")
+        suite.expect(ForkMenuCurtainLayout.lateArrivals(read: [:], known: ["known.app": true], own: nil).isEmpty,
+                     "an empty read (every icon on the left already hidden) adds nothing")
     }
 
     private static func switches(_ suite: TestSuite) {
