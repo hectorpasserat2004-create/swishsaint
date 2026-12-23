@@ -444,8 +444,11 @@ final class ForkMenuCurtain: NSObject {
     }
 
     /// Switches back on every app Curtain switched off. A refused write is
-    /// tried again a few times; when it still fails, or when the apps do not
-    /// show again, the note under the icon offers to repair the menu bar.
+    /// tried again a few times; when it still fails, the note under the icon
+    /// offers to repair the menu bar. Icons that stay away although their
+    /// switch is on (macOS's menu bar stuck, seen on macOS 27.3) cannot be
+    /// told apart from a stale Accessibility read, so that repair is in the
+    /// menu instead.
     private func restore() {
         showOwnIcon()
         restoreSwitches(attempt: 0)
@@ -456,7 +459,6 @@ final class ForkMenuCurtain: NSObject {
         guard !journal.isEmpty else { return }
         if ForkMenuCurtainAppList.setAllowed(true, for: journal) != nil {
             switchedOff = []
-            checkIconsCameBack(journal)
             return
         }
         let delays = ForkMenuCurtainRepair.restoreRetries
@@ -469,32 +471,6 @@ final class ForkMenuCurtain: NSObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + delays[attempt]) { [weak self] in
             guard let self, self.item != nil, !self.wantsHidden, self.generation == current else { return }
             self.restoreSwitches(attempt: attempt + 1)
-        }
-    }
-
-    /// A moment after the switches went back on, the running apps among
-    /// them should show their icon again: when one does not, macOS's menu
-    /// bar is stuck (seen on macOS 27.3) and only its relaunch helps.
-    private func checkIconsCameBack(_ restored: Set<String>) {
-        guard item != nil, !wantsHidden else { return }
-        let current = generation
-        DispatchQueue.main.asyncAfter(deadline: .now() + ForkMenuCurtainRepair.checkDelay) { [weak self] in
-            guard let self, self.item != nil, !self.wantsHidden, self.generation == current,
-                  AXIsProcessTrusted() else { return }
-            ForkMenuCurtainInventory.snapshot { [weak self] snapshot in
-                guard let self, self.item != nil, !self.wantsHidden, self.generation == current,
-                      let list = ForkMenuCurtainAppList.read() else { return }
-                let switches = ForkMenuCurtainTrackedList.switches(list)
-                let owners = ForkMenuCurtainTrackedList.owners(list)
-                let present = Set(snapshot.items.compactMap {
-                    self.trackedID(for: $0.bundleID, among: switches, owners: owners)
-                })
-                let running = Set(ForkMenuCurtainInventory.runningBundles().compactMap {
-                    self.trackedID(for: $0.bundleID, among: switches, owners: owners)
-                })
-                let missing = ForkMenuCurtainRepair.missing(restored: restored, running: running, present: present)
-                if !missing.isEmpty { self.offerRepair(self.text.iconsMissing) }
-            }
         }
     }
 

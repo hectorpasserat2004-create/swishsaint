@@ -75,7 +75,6 @@ struct ForkMenuCurtainStrings {
     let menuRepair: String
     let repairButton: String
     let restoreFailed: String
-    let iconsMissing: String
 
     static func strings(_ language: AppLanguage) -> ForkMenuCurtainStrings {
         switch language {
@@ -175,8 +174,7 @@ extension ForkMenuCurtainStrings {
         tourOpenFirst: "To put away a new icon, Curtain must be open: click its icon first so the hidden icons show, then drag the new one next to them.",
         menuRepair: "Repair the Menu Bar",
         repairButton: "Repair",
-        restoreFailed: "macOS did not let Curtain bring the hidden icons back. Repair relaunches the macOS menu bar: it blinks for a second.",
-        iconsMissing: "Some icons did not come back: the macOS menu bar seems stuck. Repair relaunches it: it blinks for a second.")
+        restoreFailed: "macOS did not let Curtain bring the hidden icons back. Repair relaunches the macOS menu bar: it blinks for a second.")
 
     static let ptBR = ForkMenuCurtainStrings(
         title: "Cortina",
@@ -246,8 +244,7 @@ extension ForkMenuCurtainStrings {
         tourOpenFirst: "Para guardar um novo ícone, o Cortina precisa estar aberto: clique primeiro no ícone dele para mostrar os ícones ocultos e arraste o novo para perto deles.",
         menuRepair: "Reparar a barra de menus",
         repairButton: "Reparar",
-        restoreFailed: "O macOS não deixou a Cortina trazer de volta os ícones ocultos. Reparar reinicia a barra de menus do macOS: ela pisca por um segundo.",
-        iconsMissing: "Alguns ícones não voltaram: a barra de menus do macOS parece travada. Reparar a reinicia: ela pisca por um segundo.")
+        restoreFailed: "O macOS não deixou a Cortina trazer de volta os ícones ocultos. Reparar reinicia a barra de menus do macOS: ela pisca por um segundo.")
 
     static let tr = ForkMenuCurtainStrings(
         title: "Perde",
@@ -317,8 +314,7 @@ extension ForkMenuCurtainStrings {
         tourOpenFirst: "Yeni bir simgeyi saklamak için Perde açık olmalı: gizli simgelerin görünmesi için önce simgesine tıklayın, sonra yenisini yanlarına sürükleyin.",
         menuRepair: "Menü çubuğunu onar",
         repairButton: "Onar",
-        restoreFailed: "macOS, Perde’nin gizli simgeleri geri getirmesine izin vermedi. Onar, macOS menü çubuğunu yeniden başlatır: bir saniye yanıp söner.",
-        iconsMissing: "Bazı simgeler geri gelmedi: macOS menü çubuğu takılmış görünüyor. Onar onu yeniden başlatır: bir saniye yanıp söner.")
+        restoreFailed: "macOS, Perde’nin gizli simgeleri geri getirmesine izin vermedi. Onar, macOS menü çubuğunu yeniden başlatır: bir saniye yanıp söner.")
 
     static let ru = ForkMenuCurtainStrings(
         title: "Шторка",
@@ -388,8 +384,7 @@ extension ForkMenuCurtainStrings {
         tourOpenFirst: "Чтобы убрать новый значок, Шторка должна быть открыта: сначала нажмите на её значок, чтобы показать скрытые значки, затем перетащите новый к ним.",
         menuRepair: "Починить строку меню",
         repairButton: "Починить",
-        restoreFailed: "macOS не дала Шторке вернуть скрытые значки. «Починить» перезапускает строку меню macOS: она мигнёт на секунду.",
-        iconsMissing: "Некоторые значки не вернулись: строка меню macOS, похоже, зависла. «Починить» перезапускает её: она мигнёт на секунду.")
+        restoreFailed: "macOS не дала Шторке вернуть скрытые значки. «Починить» перезапускает строку меню macOS: она мигнёт на секунду.")
 
     static let es = ForkMenuCurtainStrings(
         title: "Cortina",
@@ -459,8 +454,7 @@ extension ForkMenuCurtainStrings {
         tourOpenFirst: "Para guardar un icono nuevo, Cortina tiene que estar abierta: haz clic primero en su icono para que se vean los iconos ocultos y arrastra el nuevo junto a ellos.",
         menuRepair: "Reparar la barra de menús",
         repairButton: "Reparar",
-        restoreFailed: "macOS no dejó que Cortina recuperara los iconos ocultos. Reparar reinicia la barra de menús de macOS: parpadea un segundo.",
-        iconsMissing: "Algunos iconos no volvieron: la barra de menús de macOS parece bloqueada. Reparar la reinicia: parpadea un segundo.")
+        restoreFailed: "macOS no dejó que Cortina recuperara los iconos ocultos. Reparar reinicia la barra de menús de macOS: parpadea un segundo.")
 
     static let sk = ForkMenuCurtainStrings(
         title: "Opona",
@@ -530,8 +524,7 @@ extension ForkMenuCurtainStrings {
         tourOpenFirst: "Ak chcete schovať novú ikonu, Opona musí byť otvorená: najprv kliknite na jej ikonu, aby sa ukázali skryté ikony, a potom k nim presuňte novú.",
         menuRepair: "Opraviť lištu menu",
         repairButton: "Opraviť",
-        restoreFailed: "macOS nedovolil Opone vrátiť skryté ikony. Opraviť reštartuje lištu menu macOS: na sekundu blikne.",
-        iconsMissing: "Niektoré ikony sa nevrátili: lišta menu macOS sa zdá zaseknutá. Opraviť ju reštartuje: na sekundu blikne.")
+        restoreFailed: "macOS nedovolil Opone vrátiť skryté ikony. Opraviť reštartuje lištu menu macOS: na sekundu blikne.")
 
     static let de = ForkMenuCurtainStrings(
         title: "Vorhang",
@@ -601,8 +594,7 @@ extension ForkMenuCurtainStrings {
         tourOpenFirst: "Um ein neues Symbol wegzuräumen, muss der Vorhang offen sein: Klicke zuerst auf sein Symbol, damit die ausgeblendeten Symbole erscheinen, und ziehe das neue dann daneben.",
         menuRepair: "Menüleiste reparieren",
         repairButton: "Reparieren",
-        restoreFailed: "macOS hat dem Vorhang nicht erlaubt, die ausgeblendeten Symbole zurückzuholen. Reparieren startet die Menüleiste von macOS neu: Sie blinkt kurz auf.",
-        iconsMissing: "Einige Symbole sind nicht zurückgekommen: Die Menüleiste von macOS scheint zu hängen. Reparieren startet sie neu: Sie blinkt kurz auf.")
+        restoreFailed: "macOS hat dem Vorhang nicht erlaubt, die ausgeblendeten Symbole zurückzuholen. Reparieren startet die Menüleiste von macOS neu: Sie blinkt kurz auf.")
 
     static let fr = ForkMenuCurtainStrings(
         title: "Rideau",
@@ -672,8 +664,7 @@ extension ForkMenuCurtainStrings {
         tourOpenFirst: "Pour ranger une nouvelle icône, le Rideau doit être ouvert : clique d’abord sur son icône pour voir les icônes cachées, puis glisse la nouvelle à côté d’elles.",
         menuRepair: "Réparer la barre des menus",
         repairButton: "Réparer",
-        restoreFailed: "macOS n’a pas laissé le Rideau ramener les icônes cachées. Réparer relance la barre des menus de macOS\u{00A0}: elle clignote une seconde.",
-        iconsMissing: "Certaines icônes ne sont pas revenues\u{00A0}: la barre des menus de macOS semble bloquée. Réparer la relance\u{00A0}: elle clignote une seconde.")
+        restoreFailed: "macOS n’a pas laissé le Rideau ramener les icônes cachées. Réparer relance la barre des menus de macOS\u{00A0}: elle clignote une seconde.")
 
     static let it = ForkMenuCurtainStrings(
         title: "Tendina",
@@ -743,8 +734,7 @@ extension ForkMenuCurtainStrings {
         tourOpenFirst: "Per mettere via una nuova icona, Tendina deve essere aperta: fai prima clic sulla sua icona per vedere le icone nascoste, poi trascina la nuova accanto a loro.",
         menuRepair: "Ripara la barra dei menu",
         repairButton: "Ripara",
-        restoreFailed: "macOS non ha permesso alla Tendina di riportare le icone nascoste. Ripara riavvia la barra dei menu di macOS: lampeggia per un secondo.",
-        iconsMissing: "Alcune icone non sono tornate: la barra dei menu di macOS sembra bloccata. Ripara la riavvia: lampeggia per un secondo.")
+        restoreFailed: "macOS non ha permesso alla Tendina di riportare le icone nascoste. Ripara riavvia la barra dei menu di macOS: lampeggia per un secondo.")
 
     static let ja = ForkMenuCurtainStrings(
         title: "カーテン",
@@ -814,8 +804,7 @@ extension ForkMenuCurtainStrings {
         tourOpenFirst: "新しいアイコンをしまうには、カーテンを開いておく必要があります。まずカーテンのアイコンをクリックして隠れたアイコンを表示し、その隣に新しいアイコンをドラッグします。",
         menuRepair: "メニューバーを修復",
         repairButton: "修復",
-        restoreFailed: "macOS がカーテンに隠したアイコンを戻させませんでした。「修復」で macOS のメニューバーを再起動します（一瞬点滅します）。",
-        iconsMissing: "一部のアイコンが戻りませんでした。macOS のメニューバーが止まっているようです。「修復」で再起動します（一瞬点滅します）。")
+        restoreFailed: "macOS がカーテンに隠したアイコンを戻させませんでした。「修復」で macOS のメニューバーを再起動します（一瞬点滅します）。")
 
     static let ko = ForkMenuCurtainStrings(
         title: "커튼",
@@ -885,8 +874,7 @@ extension ForkMenuCurtainStrings {
         tourOpenFirst: "새 아이콘을 넣으려면 커튼이 열려 있어야 합니다. 먼저 커튼 아이콘을 클릭해 숨긴 아이콘을 보이게 한 뒤, 새 아이콘을 그 옆으로 드래그하세요.",
         menuRepair: "메뉴 막대 복구",
         repairButton: "복구",
-        restoreFailed: "macOS가 커튼이 숨긴 아이콘을 다시 표시하지 못하게 했습니다. 복구를 누르면 macOS 메뉴 막대가 다시 시작됩니다. 잠깐 깜박입니다.",
-        iconsMissing: "일부 아이콘이 돌아오지 않았습니다. macOS 메뉴 막대가 멈춘 것 같습니다. 복구를 누르면 다시 시작됩니다. 잠깐 깜박입니다.")
+        restoreFailed: "macOS가 커튼이 숨긴 아이콘을 다시 표시하지 못하게 했습니다. 복구를 누르면 macOS 메뉴 막대가 다시 시작됩니다. 잠깐 깜박입니다.")
 
     static let uk = ForkMenuCurtainStrings(
         title: "Шторка",
@@ -956,8 +944,7 @@ extension ForkMenuCurtainStrings {
         tourOpenFirst: "Щоб прибрати новий значок, Шторка має бути відкрита: спершу натисніть її значок, щоб показати приховані значки, потім перетягніть новий до них.",
         menuRepair: "Полагодити рядок меню",
         repairButton: "Полагодити",
-        restoreFailed: "macOS не дала Шторці повернути приховані значки. «Полагодити» перезапускає рядок меню macOS: він блимне на секунду.",
-        iconsMissing: "Деякі значки не повернулися: рядок меню macOS, схоже, завис. «Полагодити» перезапускає його: він блимне на секунду.")
+        restoreFailed: "macOS не дала Шторці повернути приховані значки. «Полагодити» перезапускає рядок меню macOS: він блимне на секунду.")
 
     static let zhHans = ForkMenuCurtainStrings(
         title: "幕帘",
@@ -1027,8 +1014,7 @@ extension ForkMenuCurtainStrings {
         tourOpenFirst: "要收起新的图标，幕帘必须处于打开状态：先点按它的图标显示已隐藏的图标，再把新图标拖到它们旁边。",
         menuRepair: "修复菜单栏",
         repairButton: "修复",
-        restoreFailed: "macOS 未允许幕帘恢复隐藏的图标。“修复”会重新启动 macOS 菜单栏，它会闪一下。",
-        iconsMissing: "部分图标没有回来：macOS 菜单栏似乎卡住了。“修复”会重新启动它，它会闪一下。")
+        restoreFailed: "macOS 未允许幕帘恢复隐藏的图标。“修复”会重新启动 macOS 菜单栏，它会闪一下。")
 
     static let zhTW = ForkMenuCurtainStrings(
         title: "簾幕",
@@ -1098,8 +1084,7 @@ extension ForkMenuCurtainStrings {
         tourOpenFirst: "若要收起新的圖示，簾幕必須是打開的：先按一下它的圖示顯示已隱藏的圖示，再把新圖示拖到它們旁邊。",
         menuRepair: "修復選單列",
         repairButton: "修復",
-        restoreFailed: "macOS 未允許簾幕恢復隱藏的圖像。「修復」會重新啟動 macOS 選單列，它會閃一下。",
-        iconsMissing: "部分圖像沒有回來：macOS 選單列似乎卡住了。「修復」會重新啟動它，它會閃一下。")
+        restoreFailed: "macOS 未允許簾幕恢復隱藏的圖像。「修復」會重新啟動 macOS 選單列，它會閃一下。")
 
     static let zhHK = ForkMenuCurtainStrings(
         title: "簾幕",
@@ -1169,6 +1154,5 @@ extension ForkMenuCurtainStrings {
         tourOpenFirst: "如要收起新的圖示，簾幕必須是打開的：先按一下它的圖示顯示已隱藏的圖示，再把新圖示拖到它們旁邊。",
         menuRepair: "修復選單列",
         repairButton: "修復",
-        restoreFailed: "macOS 未允許簾幕恢復隱藏的圖示。「修復」會重新啟動 macOS 選單列，它會閃一下。",
-        iconsMissing: "部分圖示沒有回來：macOS 選單列似乎卡住了。「修復」會重新啟動它，它會閃一下。")
+        restoreFailed: "macOS 未允許簾幕恢復隱藏的圖示。「修復」會重新啟動 macOS 選單列，它會閃一下。")
 }
