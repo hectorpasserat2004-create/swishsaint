@@ -281,3 +281,20 @@ enum ForkMenuCurtainTrackedList {
         return String(decoding: data, as: UTF8.self)
     }
 }
+
+/// Curtain's help when macOS's menu bar does not take the apps back.
+enum ForkMenuCurtainRepair {
+    /// macOS's menu bar process, relaunched by launchd once it quits.
+    static let menuBarProcess = "MenuBarAgent"
+    /// Waits before each new try at switching the apps back on.
+    static let restoreRetries: [TimeInterval] = [0.5, 1.5, 4]
+    /// How long the apps switched back on get to show their icon again.
+    static let checkDelay: TimeInterval = 2.5
+    /// How long the menu bar takes to come back after its relaunch.
+    static let relaunchSettle: TimeInterval = 2
+
+    /// The apps switched back on that run, yet show no icon.
+    static func missing(restored: Set<String>, running: Set<String>, present: Set<String>) -> Set<String> {
+        restored.intersection(running).subtracting(present)
+    }
+}

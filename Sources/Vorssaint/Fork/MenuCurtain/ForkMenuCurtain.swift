@@ -214,6 +214,9 @@ final class ForkMenuCurtain: NSObject {
                                 action: #selector(menuToggle), keyEquivalent: "")
         toggle.target = self
         menu.addItem(toggle)
+        let repair = NSMenuItem(title: text.menuRepair, action: #selector(menuRepair), keyEquivalent: "")
+        repair.target = self
+        menu.addItem(repair)
         menu.addItem(.separator())
         let settings = NSMenuItem(title: text.menuSettings, action: #selector(openSettings), keyEquivalent: "")
         settings.target = self
@@ -374,6 +377,9 @@ final class ForkMenuCurtain: NSObject {
             fail(explaining ? text.firstHint : nil)
             return false
         }
+        // Noted before the write: whatever happens to it, the next opening
+        // knows what to switch back on (an app left on is a no-op then).
+        switchedOff.formUnion(wanted)
         // Refused although the list reads: ask for the file, then try once more.
         guard let changed = ForkMenuCurtainAppList.setAllowed(false, for: wanted)
                 ?? (explaining && askAccess() ? ForkMenuCurtainAppList.setAllowed(false, for: wanted) : nil)
@@ -437,12 +443,107 @@ final class ForkMenuCurtain: NSObject {
         }
     }
 
-    /// Switches back on every app Curtain switched off.
+    /// Switches back on every app Curtain switched off. A refused write is
+    /// tried again a few times; when it still fails, or when the apps do not
+    /// show again, the note under the icon offers to repair the menu bar.
     private func restore() {
         showOwnIcon()
+        restoreSwitches(attempt: 0)
+    }
+
+    private func restoreSwitches(attempt: Int) {
         let journal = switchedOff
-        guard !journal.isEmpty, ForkMenuCurtainAppList.setAllowed(true, for: journal) != nil else { return }
-        switchedOff = []
+        guard !journal.isEmpty else { return }
+        if ForkMenuCurtainAppList.setAllowed(true, for: journal) != nil {
+            switchedOff = []
+            checkIconsCameBack(journal)
+            return
+        }
+        let delays = ForkMenuCurtainRepair.restoreRetries
+        guard item != nil, !wantsHidden else { return }
+        guard attempt < delays.count else {
+            offerRepair(text.restoreFailed)
+            return
+        }
+        let current = generation
+        DispatchQueue.main.asyncAfter(deadline: .now() + delays[attempt]) { [weak self] in
+            guard let self, self.item != nil, !self.wantsHidden, self.generation == current else { return }
+            self.restoreSwitches(attempt: attempt + 1)
+        }
+    }
+
+    /// A moment after the switches went back on, the running apps among
+    /// them should show their icon again: when one does not, macOS's menu
+    /// bar is stuck (seen on macOS 27.3) and only its relaunch helps.
+    private func checkIconsCameBack(_ restored: Set<String>) {
+        guard item != nil, !wantsHidden else { return }
+        let current = generation
+        DispatchQueue.main.asyncAfter(deadline: .now() + ForkMenuCurtainRepair.checkDelay) { [weak self] in
+            guard let self, self.item != nil, !self.wantsHidden, self.generation == current,
+                  AXIsProcessTrusted() else { return }
+            ForkMenuCurtainInventory.snapshot { [weak self] snapshot in
+                guard let self, self.item != nil, !self.wantsHidden, self.generation == current,
+                      let list = ForkMenuCurtainAppList.read() else { return }
+                let switches = ForkMenuCurtainTrackedList.switches(list)
+                let owners = ForkMenuCurtainTrackedList.owners(list)
+                let present = Set(snapshot.items.compactMap {
+                    self.trackedID(for: $0.bundleID, among: switches, owners: owners)
+                })
+                let running = Set(ForkMenuCurtainInventory.runningBundles().compactMap {
+                    self.trackedID(for: $0.bundleID, among: switches, owners: owners)
+                })
+                let missing = ForkMenuCurtainRepair.missing(restored: restored, running: running, present: present)
+                if !missing.isEmpty { self.offerRepair(self.text.iconsMissing) }
+            }
+        }
+    }
+
+    // MARK: Repairing macOS's menu bar
+
+    /// The note under the icon, with a button that repairs the menu bar.
+    private func offerRepair(_ message: String) {
+        guard let button = item?.button, button.window != nil else { return }
+        popover?.close()
+        let popover = NSPopover()
+        popover.behavior = .transient
+        let label = text.repairButton
+        popover.contentViewController = NSHostingController(rootView:
+            VStack(alignment: .leading, spacing: 10) {
+                Text(message)
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(label) { [weak self] in self?.repairMenuBar() }
+                    .keyboardShortcut(.defaultAction)
+            }
+            .frame(width: 260, alignment: .leading)
+            .padding(14))
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        self.popover = popover
+    }
+
+    @objc private func menuRepair() {
+        repairMenuBar()
+    }
+
+    /// Relaunches macOS's menu bar (launchd starts it again at once), then
+    /// switches back on what is still noted.
+    private func repairMenuBar() {
+        guard item != nil else { return }
+        popover?.close()
+        popover = nil
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
+            process.arguments = [ForkMenuCurtainRepair.menuBarProcess]
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = FileHandle.nullDevice
+            try? process.run()
+            process.waitUntilExit()
+            DispatchQueue.main.asyncAfter(deadline: .now() + ForkMenuCurtainRepair.relaunchSettle) {
+                guard let self, self.item != nil, !self.wantsHidden else { return }
+                self.restoreSwitches(attempt: 0)
+            }
+        }
     }
 
     private func fail(_ message: String?) {

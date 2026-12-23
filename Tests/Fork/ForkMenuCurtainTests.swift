@@ -40,6 +40,13 @@ enum ForkMenuCurtainTests {
                      "after hiding at once from the known sides, only an app newly on the left is left to hide")
         suite.expect(ForkMenuCurtainLayout.lateArrivals(read: [:], known: ["known.app": true], own: nil).isEmpty,
                      "an empty read (every icon on the left already hidden) adds nothing")
+        suite.expect(ForkMenuCurtainRepair.missing(restored: ["back.app", "stuck.app", "quit.app"],
+                                                   running: ["back.app", "stuck.app", "other.app"],
+                                                   present: ["back.app", "other.app"]) == ["stuck.app"],
+                     "an app switched back on that runs without an icon is missing; one that quit is not")
+        suite.expect(ForkMenuCurtainRepair.restoreRetries.allSatisfy { $0 > 0 }
+                         && ForkMenuCurtainRepair.restoreRetries == ForkMenuCurtainRepair.restoreRetries.sorted(),
+                     "the tries to switch the apps back on wait longer each time")
     }
 
     private static func switches(_ suite: TestSuite) {
