@@ -296,11 +296,16 @@ final class ForkMenuCurtain: NSObject {
             hide(explaining: byPerson)
         } else {
             restore()
+            // The icons come back over a moment: read once they are there.
+            refreshSides(after: 1.5)
             if byPerson { scheduleRehide() }
         }
     }
 
-    /// Reads where the icons are, then switches off the apps on the left.
+    /// Switches off the apps on the left. With sides already known (read
+    /// while the curtain was open) it does so at once, as fast as opening;
+    /// a read of the icons follows, for an app that came on the left since.
+    /// Without them, it reads first.
     private func hide(explaining: Bool) {
         guard AXIsProcessTrusted() else {
             fail(explaining ? text.needsAccessibility : nil)
@@ -319,41 +324,89 @@ final class ForkMenuCurtain: NSObject {
         }
         let current = generation
         let own = ownBundle
+        let atOnce = !sides.isEmpty
+        if atOnce {
+            let ownHidden = hideOwnIcon(left: geometry.frame, display: geometry.display)
+            // Nothing to say yet when nothing is known on the left: the read below says it.
+            guard switchOff(sides: sides, explaining: explaining, quietWhenEmpty: true, ownHidden: ownHidden) else {
+                return
+            }
+        }
         ForkMenuCurtainInventory.snapshot { [weak self] snapshot in
             guard let self, self.generation == current, self.wantsHidden, self.item != nil else { return }
             // Apps already switched off are not in the read: they keep their side.
             let read = ForkMenuCurtainLayout.sides(of: snapshot.items, toggle: geometry.frame,
                                                    display: geometry.display, own: own)
-            let sides = ForkMenuCurtainLayout.remembering(read, over: self.sides)
-            self.sides = sides
-            guard let list = ForkMenuCurtainAppList.read() else {
-                self.fail(explaining ? self.text.needsAccess : nil)
-                return
-            }
-            let switches = ForkMenuCurtainTrackedList.switches(list)
-            let owners = ForkMenuCurtainTrackedList.owners(list)
-            let ownTracked = own.flatMap { ForkMenuCurtainTrackedList.trackedID(for: $0, among: Set(switches.keys)) }
-            // Only apps whose switch is on: one the person turned off stays theirs.
-            let wanted = Set(ForkMenuCurtainLayout.toHide(sides: sides, own: own).compactMap {
-                self.trackedID(for: $0, among: switches, owners: owners)
-            }).subtracting(ownTracked.map { [$0] } ?? []).filter { switches[$0] == true }
-            // This app's own icon has no switch of its own to use (Curtain's
-            // icon would go with it): it steps aside by itself.
+            let known = self.sides
+            self.sides = ForkMenuCurtainLayout.remembering(read, over: known)
             let ownHidden = self.hideOwnIcon(left: geometry.frame, display: geometry.display)
-            guard !wanted.isEmpty || !self.switchedOff.isEmpty || ownHidden else {
-                // Nothing placed on the left yet: say how, rather than look broken.
-                self.fail(explaining ? self.text.firstHint : nil)
-                return
-            }
-            // Refused although the list reads: ask for the file, then try once more.
-            guard let changed = ForkMenuCurtainAppList.setAllowed(false, for: wanted)
-                    ?? (explaining && self.askAccess() ? ForkMenuCurtainAppList.setAllowed(false, for: wanted) : nil)
-            else {
-                self.fail(explaining && !self.relaunchOffered ? self.text.needsWrite : nil)
-                return
-            }
-            self.switchedOff.formUnion(changed)
+            // Hidden at once: only an app that came on the left since is left
+            // to do. Nothing hidden at all: the read says why, as before.
+            let hiddenAtOnce = atOnce && (!self.switchedOff.isEmpty || ownHidden)
+            if hiddenAtOnce,
+               ForkMenuCurtainLayout.lateArrivals(read: read, known: known, own: own).isEmpty { return }
+            self.switchOff(sides: self.sides, explaining: explaining && !hiddenAtOnce, quietWhenEmpty: hiddenAtOnce,
+                           ownHidden: ownHidden)
         }
+    }
+
+    /// Switches off the apps these sides place on the left, whose switch is
+    /// on. False when it failed (and said so if asked).
+    @discardableResult
+    private func switchOff(sides: [String: Bool], explaining: Bool, quietWhenEmpty: Bool, ownHidden: Bool) -> Bool {
+        guard let list = ForkMenuCurtainAppList.read() else {
+            fail(explaining ? text.needsAccess : nil)
+            return false
+        }
+        let own = ownBundle
+        let switches = ForkMenuCurtainTrackedList.switches(list)
+        let owners = ForkMenuCurtainTrackedList.owners(list)
+        let ownTracked = own.flatMap { ForkMenuCurtainTrackedList.trackedID(for: $0, among: Set(switches.keys)) }
+        // Only apps whose switch is on: one the person turned off stays theirs.
+        let wanted = Set(ForkMenuCurtainLayout.toHide(sides: sides, own: own).compactMap {
+            trackedID(for: $0, among: switches, owners: owners)
+        }).subtracting(ownTracked.map { [$0] } ?? []).filter { switches[$0] == true }
+        // This app's own icon has no switch of its own to use (Curtain's
+        // icon would go with it): it steps aside by itself (`ownHidden`).
+        guard !wanted.isEmpty || !switchedOff.isEmpty || ownHidden else {
+            if quietWhenEmpty { return true }
+            // Nothing placed on the left yet: say how, rather than look broken.
+            fail(explaining ? text.firstHint : nil)
+            return false
+        }
+        // Refused although the list reads: ask for the file, then try once more.
+        guard let changed = ForkMenuCurtainAppList.setAllowed(false, for: wanted)
+                ?? (explaining && askAccess() ? ForkMenuCurtainAppList.setAllowed(false, for: wanted) : nil)
+        else {
+            fail(explaining && !relaunchOffered ? text.needsWrite : nil)
+            return false
+        }
+        switchedOff.formUnion(changed)
+        return true
+    }
+
+    /// While the curtain is open every icon shows: reads where they are, so
+    /// the next close needs no read before it hides.
+    private func refreshSides(after delay: TimeInterval) {
+        let current = generation
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self, self.item != nil, !self.wantsHidden, self.generation == current,
+                  AXIsProcessTrusted(), let geometry = self.toggleGeometry() else { return }
+            let own = self.ownBundle
+            ForkMenuCurtainInventory.snapshot { [weak self] snapshot in
+                guard let self, self.item != nil, !self.wantsHidden, self.generation == current else { return }
+                let read = ForkMenuCurtainLayout.sides(of: snapshot.items, toggle: geometry.frame,
+                                                       display: geometry.display, own: own)
+                self.sides = ForkMenuCurtainLayout.remembering(read, over: self.sides)
+            }
+        }
+    }
+
+    /// From `ForkMenuCurtainDragHint`: an icon held with ⌘ was let go.
+    static func iconsMoved() {
+        guard shared.item != nil, !shared.wantsHidden else { return }
+        // The icon lands a moment after the release.
+        shared.refreshSides(after: 0.6)
     }
 
     /// The open panel for Control Center's app list. True once changes go

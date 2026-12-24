@@ -136,6 +136,12 @@ enum ForkMenuCurtainLayout {
         Set(sides.filter { $0.value && $0.key != own }.map(\.key))
     }
 
+    /// The apps a read places on the left that the known sides did not:
+    /// what is left to hide after hiding at once from the known sides.
+    static func lateArrivals(read: [String: Bool], known: [String: Bool], own: String?) -> Set<String> {
+        toHide(sides: read, own: own).subtracting(toHide(sides: known, own: own))
+    }
+
     static func decodeSides(_ json: String?) -> [String: Bool] {
         guard let data = json?.data(using: .utf8),
               let sides = try? JSONDecoder().decode([String: Bool].self, from: data) else { return [:] }
