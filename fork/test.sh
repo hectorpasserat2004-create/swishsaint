@@ -107,6 +107,7 @@ FORK_SOURCES=(
     Sources/Vorssaint/Fork/Notch/Calendar/ForkCalendarAppointmentsSupport.swift
     Sources/Vorssaint/Fork/Notch/FullscreenMedia/ForkIslandFullscreenMediaStrings.swift
     Sources/Vorssaint/Fork/Notch/FullscreenMedia/ForkIslandFullscreenMediaSupport.swift
+    Sources/Vorssaint/Fork/Notch/EdgeHover/ForkNotchEdgeHoverSupport.swift
     Sources/Vorssaint/Fork/Notch/Calendar/ForkCalendarVideoLink.swift
     Sources/Vorssaint/Fork/Update/ForkUpdateNotes.swift
     Sources/Vorssaint/Fork/Update/ForkUpdateStrings.swift

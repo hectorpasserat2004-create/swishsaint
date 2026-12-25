@@ -2906,8 +2906,10 @@ struct NotchGeometry: Equatable {
                width: size.width, height: size.height)
     }
 
+    static var edgeTouch: (CGPoint, CGRect) -> Bool = { _, _ in false } // FORK(notch-edge-hover)
     func contains(_ point: CGPoint, in size: CGSize) -> Bool {
         let frame = self.frame(for: size)
+        if Self.edgeTouch(point, frame) { return true } // FORK(notch-edge-hover)
         // Match the flipped native view: the top edge belongs to the island.
         return CGRect(origin: .zero, size: size).contains(
             CGPoint(x: point.x - frame.minX, y: frame.maxY - point.y))

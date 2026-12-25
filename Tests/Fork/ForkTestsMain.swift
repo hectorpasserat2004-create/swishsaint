@@ -81,6 +81,7 @@ struct ForkTests {
             ("fork-meetings-island-page", { ForkMeetingIslandPageTests.run(suite) }),
             ("fork-calendar-appointments", { ForkCalendarAppointmentsTests.run(suite) }),
             ("fork-island-fullscreen-media", { ForkIslandFullscreenMediaTests.run(suite) }),
+            ("fork-notch-edge-hover", { ForkNotchEdgeHoverTests.run(suite) }),
             ("fork-macbackup-core", { ForkMacBackupCoreTests.run(suite) }),
             ("fork-macbackup-engine", { ForkMacBackupEngineTests.run(suite) }),
             ("fork-macbackup-agent", { ForkMacBackupAgentTests.run(suite) }),
